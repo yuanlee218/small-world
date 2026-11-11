@@ -1,11 +1,11 @@
 # Sprint 1 — Walking skeleton
 
-The goal is to take Small World from a repository to a public staging app with a database, a seeded grader account, and the course's A/B test.
+The sprint goal was to get Small World running on a public staging URL with a real database, a seeded grader account, and the course A/B test.
 
-The current code includes the public homepage, framework login and logout, a signed-in welcome page, and a repeatable grader seed. The A/B page stores a visitor's assigned variant and records one impression and at most one click. Its public stats endpoint compares click rates from the database.
+The team deployed Django to [Render staging](https://small-world-staging.onrender.com/) with Neon PostgreSQL. The start command applies migrations and runs the repeatable grader seed. The [grader login page](https://small-world-staging.onrender.com/login) responds publicly, and deployment logs confirm the grader account was seeded. See [grader access](https://github.com/yuanlee218/small-world/issues/1).
 
-**Shipped work and staging:** Add the closed issue and merged PR links after review. Record the staging URL and the results of signing in and checking A/B counts against PostgreSQL.
+The public [A/B page](https://small-world-staging.onrender.com/a7d994a) assigns each visitor a stable variant. A staging check confirmed that refreshing preserves the variant and that two clicks from one visitor produce one impression and one click in the [live stats](https://small-world-staging.onrender.com/a7d994a/stats). See the [A/B story](https://github.com/yuanlee218/small-world/issues/2).
 
-**Working with agents:** The coding agent used a dedicated visitor record with an atomic update for the first click. Review this behavior with a fresh visitor, a refresh, and a repeated click before reporting it as verified on staging.
+The coding agent implemented the first-click update as a single conditional database operation. We checked the behavior through the public site by clicking twice and comparing live counts before and after.
 
-**Next sprint:** Prioritize profiles, private answers, known-classmate exclusions, and weekly opt-in, and bring up the production environment.
+For Sprint 2, the [team backlog](https://github.com/users/yuanlee218/projects/1) prioritizes profiles and weekly opt-in. The next deployment milestone is a separate production environment.

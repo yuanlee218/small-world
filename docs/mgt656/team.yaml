@@ -1,4 +1,11 @@
 framework: django
 database: postgres
-# Replace this empty list with the confirmed course nicknames and GitHub usernames.
-members: []
+members:
+  - nickname: Yuan Lee
+    github: yuanlee218
+  - nickname: Hugo Yu
+    github: Hugo1223gogo
+  - nickname: Olivia Qi
+    github: Shawyishere
+  - nickname: Doris Zhang
+    github: null # GitHub username pending
