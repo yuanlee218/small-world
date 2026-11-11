@@ -18,6 +18,8 @@ Log in at `/login` as `grader` with the local demo password above. Local develop
 
 ## Staging deployment
 
+The official course team nickname is `muddy-sea`. Set `TEAM_NICKNAME=muddy-sea` to serve `/a7d994a` and `/a7d994a/stats`.
+
 Create a Python web service backed by staging PostgreSQL. Set the build command to `pip install -r requirements.txt` and the start command to `sh start.sh`. The start command applies migrations, seeds the grader, and starts Gunicorn on the platform's port.
 
 Set these in the host's environment settings:
