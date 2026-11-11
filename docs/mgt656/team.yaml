@@ -1,0 +1,4 @@
+framework: django
+database: postgres
+# Replace this empty list with the confirmed course nicknames and GitHub usernames.
+members: []

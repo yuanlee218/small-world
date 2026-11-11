@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Welcome, {{ user.first_name|default:user.username }}</h1>
+<p>Weekly matching is coming soon.</p>
+<form action="{% url 'logout' %}" method="post">
+  {% csrf_token %}
+  <button type="submit">Log out</button>
+</form>
+{% endblock %}
