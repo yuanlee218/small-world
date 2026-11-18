@@ -1,9 +1,12 @@
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timezone
+from threading import Barrier
+from unittest import skipUnless
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.db import IntegrityError, transaction
-from django.test import TestCase
+from django.db import IntegrityError, connection, connections, transaction
+from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
 
 from .models import WeeklyOptIn
@@ -64,9 +67,50 @@ class WeeklyDropTests(TestCase):
         self.assertContains(self.client.get(self.url), "Join this drop")
         self.assertContains(self.client.get(self.url), "November 25")
         self.assertEqual(WeeklyOptIn.objects.count(), 1)
+        next_week = self.client.post(self.url, {"action": "join", "drop_date": "2026-11-25"})
+        self.assertRedirects(next_week, self.url)
+        weeks = WeeklyOptIn.objects.filter(student=self.student).order_by("drop_date")
+        self.assertEqual(
+            list(weeks.values_list("drop_date", flat=True)),
+            [self.drop_date, date(2026, 11, 25)],
+        )
+
+    def test_invalid_action_and_missing_csrf_token_cannot_change_registration(self):
+        self.assertEqual(self.submit("unknown").status_code, 400)
+        browser = Client(enforce_csrf_checks=True)
+        browser.force_login(self.student)
+        response = browser.post(self.url, {"action": "join", "drop_date": self.drop_date})
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(WeeklyOptIn.objects.exists())
 
     def test_cutoff_uses_new_york_time_across_daylight_saving_change(self):
         # At the October cutoff, the following drop is in standard time.
         october_cutoff = datetime(2026, 10, 29, 0, tzinfo=timezone.utc)
         november_cutoff = datetime(2026, 11, 5, 1, tzinfo=timezone.utc)
         self.assertEqual(upcoming_drop(october_cutoff), november_cutoff)
+
+
+@skipUnless(connection.vendor == "postgresql", "Requires independent PostgreSQL transactions")
+class ParallelRegistrationTests(TransactionTestCase):
+    def test_simultaneous_submissions_create_one_entry(self):
+        student = get_user_model().objects.create_user(username="parallel")
+        self.client.force_login(student)
+        url = reverse("weekly-drop")
+        data = {"action": "join", "drop_date": "2026-11-18"}
+        start = Barrier(4, timeout=10)
+
+        def join(_):
+            browser = Client()
+            browser.cookies.update(self.client.cookies)
+            try:
+                start.wait()
+                return browser.post(url, data).status_code
+            finally:
+                connections.close_all()
+
+        before_cutoff = datetime(2026, 11, 18, 20, tzinfo=timezone.utc)
+        with patch("drops.views.timezone.now", return_value=before_cutoff):
+            with ThreadPoolExecutor(max_workers=4) as workers:
+                self.assertEqual(list(workers.map(join, range(4))), [302] * 4)
+        registrations = WeeklyOptIn.objects.filter(student=student, drop_date=data["drop_date"])
+        self.assertEqual(registrations.count(), 1)

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Welcome, {{ user.first_name|default:user.username }}</h1>
-<p><a href="{% url 'weekly-drop' %}">Sign up for the weekly drop</a></p>
+<p><a href="{% url 'weekly-drop' %}">Weekly drop registration</a></p>
 <form action="{% url 'logout' %}" method="post">
   {% csrf_token %}
   <button type="submit">Log out</button>
