@@ -1,7 +1,13 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Welcome, {{ user.first_name|default:user.username }}</h1>
-<p>Weekly matching is coming soon.</p>
+<h2>Your profile answer</h2>
+<p>{{ form.instance.prompt }}</p>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Save answer</button>
+</form>
 <form action="{% url 'logout' %}" method="post">
   {% csrf_token %}
   <button type="submit">Log out</button>
