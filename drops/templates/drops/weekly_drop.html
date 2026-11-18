@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<p><a href="{% url 'dashboard' %}">Back to dashboard</a></p>
+<h1>Weekly drop</h1>
+{% if closed %}
+  <p role="alert">That registration period has closed. Your registration was not changed.</p>
+{% endif %}
+<p>Join or withdraw before {{ cutoff|date:"l, F j, Y" }} at 8 p.m. New York time.</p>
+{% if joined %}
+  <p>You’re signed up for this drop.</p>
+{% else %}
+  <p>You haven’t signed up for this drop.</p>
+{% endif %}
+<form method="post" action="{% url 'weekly-drop' %}">
+  {% csrf_token %}
+  <input type="hidden" name="drop_date" value="{{ cutoff|date:'Y-m-d' }}">
+  {% if joined %}
+    <button type="submit" name="action" value="withdraw">Withdraw from this drop</button>
+  {% else %}
+    <button type="submit" name="action" value="join">Join this drop</button>
+  {% endif %}
+</form>
+{% endblock %}
