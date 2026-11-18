@@ -2,6 +2,13 @@
 {% block content %}
 <h1>Welcome, {{ user.first_name|default:user.username }}</h1>
 <p><a href="{% url 'weekly-drop' %}">Weekly drop registration</a></p>
+<h2>Your profile answer</h2>
+<p>{{ form.instance.prompt }}</p>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Save answer</button>
+</form>
 <form action="{% url 'logout' %}" method="post">
   {% csrf_token %}
   <button type="submit">Log out</button>
