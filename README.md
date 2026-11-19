@@ -82,7 +82,7 @@ Set these in the host's environment settings:
 | `GRADER_PASSWORD` | Unique demo password |
 | `GRADER_USERNAME` | Optional, defaults to `grader` |
 | `TEAM_NICKNAME` | Exact team nickname from the course site |
-| `TEAM_MEMBERS` | Space-separated course nicknames |
+| `TEAM_MEMBERS` | Optional space-separated override. Defaults to the four team members’ full names. |
 
 Leave `DJANGO_DEBUG` unset on staging. Use HTTPS for login and A/B verification. Keep the grader password out of Git and provide it privately in the course submission.
 

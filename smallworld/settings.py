@@ -46,4 +46,9 @@ SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 TEAM_NICKNAME = os.getenv("TEAM_NICKNAME", "")
-TEAM_MEMBERS = os.getenv("TEAM_MEMBERS", "").split()
+TEAM_MEMBERS = os.getenv("TEAM_MEMBERS", "").split() or [
+    "Yuan Lee",
+    "Hugo Yu",
+    "Olivia Qi",
+    "Doris Zhang",
+]
