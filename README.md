@@ -16,6 +16,56 @@ python manage.py runserver
 
 Log in at `/login` as `grader` with the local demo password above. Local development defaults to SQLite. The example team uses `/211c220` and `/211c220/stats`.
 
+## AI interest tags — Sprint 2 / Issue #8
+
+This standalone Python demo sends fictional interest text to OpenRouter and
+prints interest tags. It does not need Django, a database, or the profile page.
+It is an initial AI experiment; saving tags to profiles and using them in
+matching are future work.
+
+After installing `requirements.txt` in the local virtual environment above, run:
+
+```sh
+python scripts/tag_interests.py --prompt-key
+```
+
+Paste your OpenRouter API key at the hidden prompt and press Enter. The demo does
+not save the key. Alternatively, configure `OPENROUTER_API_KEY` in your environment
+and omit `--prompt-key`. Keep keys out of Git, terminal commands, and PR evidence.
+
+The default fictional input is:
+
+> I spend weekends repairing vintage film cameras, collecting Japanese jazz records, and baking sourdough bread.
+
+The default model is `openai/gpt-4o-mini`. To choose another model supporting
+structured outputs or change the fictional input:
+
+```sh
+python scripts/tag_interests.py --prompt-key --model openai/gpt-4o-mini --text "I collect Japanese jazz records and repair old film cameras."
+```
+
+`OPENROUTER_MODEL` can also set the model. A successful run prints JSON containing
+the timestamp, input, requested and served model, request ID, and actual tag
+output. Copy that output and the exact command into the PR for #8. Output varies
+by model; the code does not substitute hand-written tags if the API fails.
+The script rejects empty or oversized input, malformed output, duplicate tags,
+and incomplete responses. It reports key, credit, rate-limit, and connection
+errors without printing credentials.
+
+Run the automated tests without a key or network requests:
+
+```sh
+python -m unittest discover -s scripts -p 'test_*.py' -v
+```
+
+The tests mock the API and cover parsing, input validation, failure handling,
+and the command-line flow. They do not measure the quality of the model's tags;
+inspect the real demo output for that. Tests do not count as the real OpenRouter
+call required by #8.
+
+API references: [chat completions](https://openrouter.ai/docs/api/reference/overview)
+and [structured outputs](https://openrouter.ai/docs/guides/features/structured-outputs).
+
 ## Staging deployment
 
 The official course team nickname is `muddy-sea`. Set `TEAM_NICKNAME=muddy-sea` to serve `/a7d994a` and `/a7d994a/stats`.
