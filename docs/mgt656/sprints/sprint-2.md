@@ -17,13 +17,13 @@ opt-in stories through pull requests, and start AI interest tagging.
 - **Production:** [the production app](https://small-world-production.onrender.com/)
   is public. [Deployment issue #9](https://github.com/yuanlee218/small-world/issues/9)
   records a separate Neon PostgreSQL database and successful grader sign-in.
-- **Awaiting merge:** [weekly opt-in PR #10](https://github.com/yuanlee218/small-world/pull/10)
+- **Merged:** [weekly opt-in PR #10](https://github.com/yuanlee218/small-world/pull/10)
   implements registration and withdrawal for [story #4](https://github.com/yuanlee218/small-world/issues/4).
   Its author reports PostgreSQL tests and local browser checks; production
   acceptance remains pending.
 - **AI started:** [PR #12](https://github.com/yuanlee218/small-world/pull/12),
-  addressing [issue #8](https://github.com/yuanlee218/small-world/issues/8), is
-  awaiting merge. A contributor ran the standalone OpenRouter command with
+  addressing [issue #8](https://github.com/yuanlee218/small-world/issues/8), was
+  merged into main. A contributor ran the standalone OpenRouter command with
   `openai/gpt-4o-mini` at 22:25 UTC. A fictional answer about vintage camera
   repair, Japanese jazz records, and sourdough baking produced three
   corresponding tags. The PR contains the command and actual input/output.
@@ -50,8 +50,7 @@ live evidence separately from the mocked tests.
 
 ## Next sprint backlog
 
-Complete pending reviews and deployment acceptance, carrying unfinished
-stories into Sprint 3. Connect tagging to eligible public profile answers,
+Complete production acceptance for profile editing and weekly opt-in. Connect tagging to eligible public profile answers,
 check tag quality across more examples, and implement
 [match assignment #5](https://github.com/yuanlee218/small-world/issues/5),
 including known-classmate and prior-match exclusions.
