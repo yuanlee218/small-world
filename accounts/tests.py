@@ -1,10 +1,12 @@
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .models import ProfileAnswer
 
 
+# The legacy single-answer page, used only when the questionnaire backend is off.
+@override_settings(SMALL_WORLD_QUESTIONNAIRE_BACKEND="")
 class ProfileAnswerTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(

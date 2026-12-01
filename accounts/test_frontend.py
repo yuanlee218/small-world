@@ -11,6 +11,7 @@ class FrontendJourneyTests(TestCase):
         self.user = get_user_model().objects.create_user(username="ui-student")
         self.client.force_login(self.user)
 
+    @override_settings(SMALL_WORLD_QUESTIONNAIRE_BACKEND="")
     def test_save_feedback_and_validation_keep_entered_answer(self):
         response = self.client.post(reverse("dashboard"), {"answer": "I collect vintage maps"}, follow=True)
         self.assertContains(response, "Your interest has been saved.")
