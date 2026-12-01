@@ -5,6 +5,7 @@ from django.views.generic import TemplateView
 from accounts import views as account_views
 from drops.views import weekly_drop
 from experiment import views
+from .ui import ui_preview
 
 urlpatterns = [
     path("", TemplateView.as_view(template_name="home.html"), name="home"),
@@ -12,6 +13,7 @@ urlpatterns = [
     path("logout", LogoutView.as_view(), name="logout"),
     path("dashboard", account_views.dashboard, name="dashboard"),
     path("weekly-drop/", weekly_drop, name="weekly-drop"),
+    path("dev/ui/", ui_preview, name="ui-preview"),
     path("<slug:team_hash>", views.experiment, name="experiment"),
     path("<slug:team_hash>/stats", views.stats, name="experiment-stats"),
 ]

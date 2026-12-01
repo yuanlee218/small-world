@@ -1,18 +1,63 @@
+{% load static %}
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Small World{% endblock %}</title>
-  <style>
-    body { margin: 0; background: #f8f4eb; color: #24372e; font: 1.125rem/1.6 system-ui, sans-serif; }
-    main { max-width: 38rem; margin: 10vh auto; padding: 1.5rem; }
-    h1 { font: 700 clamp(2.3rem, 7vw, 4rem)/1.1 Georgia, serif; }
-    a { color: #285d42; }
-    button { background: #285d42; color: white; border: 0; border-radius: .4rem; padding: .65rem 1rem; font: inherit; cursor: pointer; }
-    input, textarea { box-sizing: border-box; display: block; max-width: 100%; padding: .4rem; font: inherit; }
-    {% block page_styles %}{% endblock %}
-  </style>
-</head>
-<body><main>{% block content %}{% endblock %}</main></body>
+  <head>
+    <meta charset="utf-8">
+    <link rel="icon" href="data:,">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>
+      {% block title %}
+        Small World
+      {% endblock %}
+    </title>
+    <link rel="stylesheet" href="{% static 'smallworld/ui.css' %}">
+    <style>
+      {% block page_styles %}
+      {% endblock %}
+    </style>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'home' %}{% endif %}">
+          <span class="brand-mark" aria-hidden="true">s</span>Small World</a>
+        {% if user.is_authenticated %}
+          <nav class="navigation" aria-label="Main navigation">
+            <a href="{% url 'dashboard' %}"
+               {% block dashboard_current %}
+               {% endblock %}
+            >Dashboard</a>
+            <a href="{% url 'dashboard' %}#interests">Your interests</a>
+            <a href="{% url 'weekly-drop' %}"
+               {% block drop_current %}
+               {% endblock %}
+            >Weekly drop</a>
+          </nav>
+          <div class="account">
+            <span class="avatar" aria-label="{{ user.first_name|default:user.username }}">{{ user.first_name|default:user.username|slice:':1'|upper }}</span>
+            <form method="post" action="{% url 'logout' %}">
+              {% csrf_token %}
+              <button class="text-button" type="submit" style="background:none;border:0;box-shadow:none;color:var(--muted);padding:4px;font-size:12px;font-weight:400">Log out</button>
+            </form>
+          </div>
+        {% else %}
+          <nav class="navigation" aria-label="Main navigation">
+          </nav>
+          <a class="button secondary" href="{% url 'login' %}">Log in</a>
+        {% endif %}
+      </div>
+    </header>
+    <main class="shell" id="main">
+      {% for message in messages %}
+        <div role="status" class="notice {{ message.tags }}">{{ message }}</div>
+      {% endfor %}
+      {% block content %}
+      {% endblock %}
+      <footer class="footer">
+        <span>Small World · A little more in common.</span>
+        <span>Made for classmates.</span>
+      </footer>
+    </main>
+  </body>
 </html>

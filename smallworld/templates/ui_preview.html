@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}
+  Component preview · Small World
+{% endblock %}
+{% block content %}
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">Local development only</p>
+      <h1>Match card states</h1>
+      <p class="lede">The same component, from joining the pool to discovering your connection.</p>
+    </div>
+  </div>
+  <div class="notice">Demo data · Alex is fictional. These controls don’t change real matches. Select a state below to preview it.</div>
+  <nav class="preview-tabs" aria-label="Preview state">
+    {% for key, details in states.items %}
+      <a href="?state={{ key }}"
+         {% if state == key %}
+           aria-current="page"
+         {% endif %}
+      >{{ details.0 }}</a>
+    {% endfor %}
+  </nav>
+  <div class="narrow">
+    {% include "components/match_card.html" %}
+  </div>
+{% endblock %}

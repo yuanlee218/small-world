@@ -1,0 +1,14 @@
+<div class="schedule">
+  <div class="date-tile" aria-hidden="true">
+    <span class="month">{{ cutoff|date:"M" }}</span>
+    <span class="day">{{ cutoff|date:"j" }}</span>
+  </div>
+  <div>
+    <p class="small muted">Registration closes</p>
+    <time datetime="{{ cutoff|date:'c' }}">
+      <span class="schedule-date">{{ cutoff|date:"l, F j, Y" }}</span>
+      <br>
+      <span class="schedule-time">{{ cutoff|date:"g:i a" }} · New York time</span>
+    </time>
+  </div>
+</div>

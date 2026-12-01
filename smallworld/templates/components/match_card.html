@@ -1,0 +1,55 @@
+<section class="card {% if match.state == 'matched' %} card-selected {% endif %}" aria-label="Your match">
+  <div class="card-header">
+    <h2>{{ match.title }}</h2>
+    <span class="badge {% if match.state == 'revealed' %} badge-green {% else %} badge-blue {% endif %}">{{ match.badge }}</span>
+  </div>
+  <div class="card-body">
+    {% if match.partner_name %}
+      <div class="partner">
+        <span class="avatar" aria-hidden="true">{{ match.partner_name|slice:':1' }}</span>
+        <div>
+          <h3>{{ match.partner_name }}</h3>
+          <p>Your classmate for this drop</p>
+        </div>
+      </div>
+    {% endif %}
+    <p class="match-status">{{ match.description }}</p>
+    {% if match.hint and match.state != 'revealed' %}
+      <div class="hint">
+        <h3>Your conversation hint</h3>
+        <p>{{ match.hint }}</p>
+      </div>
+    {% endif %}
+
+    {% if match.state == 'revealed' %}
+      <div class="reveal">
+        <h3>You both enjoy</h3>
+        <p>{{ match.shared_interest }}</p>
+      </div>
+    {% endif %}
+
+    {% if match.state == 'matched' or match.state == 'intent_waiting' or match.state == 'mutual' or match.state == 'meeting_waiting' %}
+      <p class="help" style="margin-top:18px">Your exact shared interest stays private until you both confirm that you’ve met.</p>
+    {% endif %}
+  </div>
+  {% if match.actions %}
+    <div class="card-footer actions">
+      {% for action in match.actions %}
+
+        {% if match.action_url %}
+          <form method="post" action="{{ match.action_url }}">
+            {% csrf_token %}
+            <button type="submit" name="action" value="{{ action.value }}"
+                    {% if not action.primary %}
+                      class="secondary"
+                    {% endif %}
+            >{{ action.label }}</button>
+          </form>
+        {% else %}
+          <button class="button {% if not action.primary %} secondary {% endif %}" type="button" disabled>{{ action.label }}</button>
+        {% endif %}
+
+      {% endfor %}
+    </div>
+  {% endif %}
+</section>
