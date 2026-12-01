@@ -1,6 +1,43 @@
 {% extends "base.html" %}
 {% block content %}
-  <section class="index-hero"><div><p class="eyebrow">The weekly connection</p><h1>Find your<br><em>unexpected</em><br>common ground.</h1><p class="lede">Every week, meet a classmate you barely know who shares something surprisingly specific with you.</p><div class="actions"><a class="button" href="{% url 'dashboard' %}">Find your connection</a><a class="button secondary" href="#how-it-works">How it works</a></div><p class="index-caption"><span>01 / 03</span>A little more in common</p></div>{% include "components/member_pass.html" with pass_name="Your next classmate" pass_number="001" pass_status="To be discovered" %}</section>
-  <section class="index-band"><h2>Interesting people.<br><em>Unexpected connections.</em></h2><p>One public interest. One weekly drop. A reason to say hello to someone new.</p></section>
-  <div class="home-grid" id="how-it-works"><section class="card"><div class="card-body"><span class="icon-disc">01</span><h2>Share a little about you.</h2><p>A niche hobby, a weekend ritual, a thing you could talk about for hours.</p></div></section><section class="card"><div class="card-body"><span class="icon-disc">02</span><h2>Join a weekly drop.</h2><p>Opt in when you’re ready to meet someone. Every week is a new choice.</p></div></section><section class="card"><div class="card-body"><span class="icon-disc">03</span><h2>Find your common ground.</h2><p>Start with a hint. Meet in person. Reveal your shared interest together.</p></div></section></div>
+  <section class="index-hero">
+    <div>
+      <p class="eyebrow">Weekly interest-based matching for Yale classmates</p>
+      <h1>Meet someone<br>who shares<br><em>your interests.</em></h1>
+      <p class="lede">Small World helps Yale classmates get to know each other through shared niche interests. Tell us what you’re into, then join a weekly drop to find a classmate you barely know with something in common.</p>
+      <div class="actions">
+        <a class="button" href="{% url 'dashboard' %}">Share your interests</a>
+        <a class="button secondary" href="#how-it-works">How matching works</a>
+      </div>
+      <p class="index-caption"><span>01 / 03</span>Share an interest · Join a drop · Meet a classmate</p>
+    </div>
+    {% include "components/member_pass.html" with pass_name="Your next classmate" pass_number="001" pass_status="To be discovered" %}
+  </section>
+  <section class="index-band">
+    <h2>A shared interest.<br><em>A reason to say hello.</em></h2>
+    <p>Get a conversation hint when you’re matched. The exact interest stays a surprise until you both confirm you’ve met.</p>
+  </section>
+  <div class="home-grid" id="how-it-works">
+    <section class="card">
+      <div class="card-body">
+        <span class="icon-disc">01</span>
+        <h2>Tell us what you’re into.</h2>
+        <p>Share a specific interest, like repairing film cameras or collecting jazz records. Only public answers are used for matching.</p>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-body">
+        <span class="icon-disc">02</span>
+        <h2>Join this week’s matching pool.</h2>
+        <p>Opt into a weekly drop when you want to meet someone. We look for a classmate with a shared interest. A match isn’t guaranteed every week.</p>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-body">
+        <span class="icon-disc">03</span>
+        <h2>Meet. Then reveal your overlap.</h2>
+        <p>See your match and a conversation hint, then choose whether to meet. After you both confirm the meeting, discover the interest you share.</p>
+      </div>
+    </section>
+  </div>
 {% endblock %}
