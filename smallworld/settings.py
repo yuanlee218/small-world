@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 
 import dj_database_url
@@ -103,6 +104,9 @@ SMALL_WORLD_QUESTIONS = (
 
 # AI: every LLM call goes through OpenRouter from the server.
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "")
+if "test" in sys.argv[1:2]:
+    # Tests must never reach the real model, even when a developer has a key set.
+    OPENROUTER_API_KEY = ""
 OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "openai/gpt-4o-mini")
 # Tag a questionnaire right after it is saved. Leftovers are tagged at drop time.
 SMALL_WORLD_TAG_ON_SAVE = os.getenv("SMALL_WORLD_TAG_ON_SAVE", "1") == "1"
