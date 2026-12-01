@@ -1,23 +1,29 @@
-# Small World frontend: Friendly UI preview adaptation
+# Small World frontend: The Index preview adaptation
 
-The visual reference is [Friendly UI kit by Victor Allegret](https://www.figma.com/community/file/1173905012746425347/friendly-ui), specifically the [author's component preview](https://dribbble.com/shots/19911085-Friendly-UI-kit). This implementation adapts its light theme to Small World. The user explicitly approved estimating parameters from the preview. No original Figma components or design tokens were extracted; this is **not an exact source-token implementation**. The earlier cream/green/serif concept is not used.
+Reference: [The Index by Fabricatr](https://www.framer.com/marketplace/templates/the-index/) and its [live preview](https://theindex.framer.website/). The user selected this reference and authorized adapting its preview into the existing Django project. This implementation is independently written; it does not include the paid Framer template source, logos or photographs.
 
-## Visual mapping
+## Verified visual system
 
-| Preview feature | Implementation estimate |
+On December 1, 2026, the live page's computed styles and public CSS confirmed:
+
+| Source element | Small World implementation |
 | --- | --- |
-| Clean sans-serif typography | Locally hosted Open Sans, 400–700; font family is an estimate |
-| Pale gray canvas, white cards | `#f7f9fb`, `#ffffff` |
-| Bright blue primary buttons and selected borders | `#064bff`, subtle gradient ending `#0841df` |
-| Dark text, muted secondary copy | `#0b1530`, `#52617b` |
-| Fine cool gray borders | `#e3e8ef` |
-| Rounded cards, tighter controls | 12px cards, 4px controls |
-| Light card elevation | `0 1px 2px #13244214` |
-| Small blue status chips / initial avatars | Shared `.badge` / `.avatar` classes |
-| Selected plan card | Blue-bordered registration and new-match cards |
-| Two-button dialog action row | Accept/skip and meeting-confirmation controls |
+| Newsreader Variable headings, normal and italic | Locally hosted Newsreader variable font, regular editorial headings and italic emphasis |
+| Manrope body and navigation | Locally hosted Manrope variable font |
+| League Gothic labels, member numbers | Locally hosted League Gothic |
+| Paper background | `#f0ece3` |
+| Dark ink | `#11110f` |
+| Card stock | `#e3ddd1` |
+| Burgundy panels and member number | `#641f28` |
+| Lime status dot | `#dfff4f` |
+| Muted source color | `#a9a59d` |
+| Fine rules | `#11110f29` |
+| Source form field surface | `#fafaf7` |
+| Uppercase navigation and rectangular actions | Project navigation and real form actions |
+| Bordered member credential, rotated on home | Reusable connection credential for home and match states |
+| Large serif application heading and ruled forms | Dashboard interest form, login and weekly registration |
 
-Tokens live at the top of `smallworld/static/smallworld/ui.css`. Open Sans is distributed under the bundled SIL Open Font License. The reference preview is not shipped as a UI image. No third-party design library is misrepresented as Friendly UI.
+Layout adapts the source to Small World's functional screens and responsive widths. The credential's name, number and status are project content; its decorative rule is not a functional barcode. It omits the source's holographic artwork rather than embedding unlicensed template imagery. Fonts are from their public Google Fonts source distributions, with licenses bundled beside each local font. This change supersedes the earlier Friendly UI approximation.
 
 ## Run and inspect
 
@@ -68,7 +74,7 @@ WhiteNoise serves bundled CSS/fonts. `start.sh` collects static assets before mi
 
 Run `DJANGO_DEBUG=1 .venv/bin/python manage.py test accounts drops experiment` and `DJANGO_DEBUG=1 .venv/bin/python manage.py check`. The PostgreSQL concurrent-registration test is skipped with SQLite. Browser evidence and production-style asset checks are recorded in the completion notes for this change.
 
-Verified locally on November 30, 2026:
+Validation inherited from the functional frontend on November 30, 2026 (visual refresh verification follows below):
 
 - Django suite: 15 tests, 14 passed and 1 PostgreSQL-only test skipped; system check clean.
 - Browser: login, interest save/success feedback, refresh persistence, interest anchor navigation and joining a real local weekly registration succeeded.
@@ -76,3 +82,10 @@ Verified locally on November 30, 2026:
 - Shared interest absent from HTML in all seven unrevealed gallery states.
 - `DEBUG=False` + Gunicorn/WhiteNoise: home, hashed CSS and bundled font returned HTTP 200.
 - Screenshots are local artifacts under `output/playwright/` (gitignored), not production acceptance evidence.
+
+## The Index refresh verification — December 1, 2026
+
+- Newsreader, Manrope and League Gothic are bundled locally with source licenses. Font families and primary palette were checked against the live preview's CSS and browser computed styles.
+- Desktop and mobile screenshots inspected for home, dashboard and match card. Home, dashboard, registration and all eight match states fit a 390px viewport without horizontal overflow.
+- Django: 15 tests discovered, 14 passed, one PostgreSQL-only concurrency test skipped on SQLite; system check clean. Production `collectstatic` builds the font and stylesheet manifest successfully.
+- Matching and interaction persistence still require the teammates' backend integration described above. No production deployment is claimed.

@@ -1,33 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-  <div class="home-heading">
-    <span class="badge badge-blue">A connection worth discovering</span>
-    <h1 style="margin-top:20px">Small world.<br>Unexpected things in common.</h1>
-    <p class="lede">Every week, meet a classmate you barely know who shares something surprisingly specific with you.</p>
-    <a class="button" href="{% url 'dashboard' %}">Get started <span aria-hidden="true">→</span>
-    </a>
-  </div>
-  <div class="home-grid">
-    <section class="card">
-      <div class="card-body">
-        <span class="icon-disc" aria-hidden="true">1</span>
-        <h2>Share a little about you</h2>
-        <p>A niche hobby, a weekend ritual, a thing you could talk about for hours.</p>
-      </div>
-    </section>
-    <section class="card">
-      <div class="card-body">
-        <span class="icon-disc" aria-hidden="true">2</span>
-        <h2>Join a weekly drop</h2>
-        <p>Opt in when you’re ready to meet someone. Every week is a new choice.</p>
-      </div>
-    </section>
-    <section class="card">
-      <div class="card-body">
-        <span class="icon-disc" aria-hidden="true">3</span>
-        <h2>Find your common ground</h2>
-        <p>Start with a hint. Meet in person. Reveal your shared interest together.</p>
-      </div>
-    </section>
-  </div>
+  <section class="index-hero"><div><p class="eyebrow">The weekly connection</p><h1>Find your<br><em>unexpected</em><br>common ground.</h1><p class="lede">Every week, meet a classmate you barely know who shares something surprisingly specific with you.</p><div class="actions"><a class="button" href="{% url 'dashboard' %}">Find your connection</a><a class="button secondary" href="#how-it-works">How it works</a></div><p class="index-caption"><span>01 / 03</span>A little more in common</p></div>{% include "components/member_pass.html" with pass_name="Your next classmate" pass_number="001" pass_status="To be discovered" %}</section>
+  <section class="index-band"><h2>Interesting people.<br><em>Unexpected connections.</em></h2><p>One public interest. One weekly drop. A reason to say hello to someone new.</p></section>
+  <div class="home-grid" id="how-it-works"><section class="card"><div class="card-body"><span class="icon-disc">01</span><h2>Share a little about you.</h2><p>A niche hobby, a weekend ritual, a thing you could talk about for hours.</p></div></section><section class="card"><div class="card-body"><span class="icon-disc">02</span><h2>Join a weekly drop.</h2><p>Opt in when you’re ready to meet someone. Every week is a new choice.</p></div></section><section class="card"><div class="card-body"><span class="icon-disc">03</span><h2>Find your common ground.</h2><p>Start with a hint. Meet in person. Reveal your shared interest together.</p></div></section></div>
 {% endblock %}
