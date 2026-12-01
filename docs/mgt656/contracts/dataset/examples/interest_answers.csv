@@ -1,0 +1,5 @@
+answer_id,student_id,answer_text,is_private,updated_at_utc
+answer-01,demo-alex,I repair old film cameras.,false,2026-12-01T15:00:00Z
+answer-02,demo-sam,On weekends I restore vintage analog cameras.,false,2026-12-01T15:01:00Z
+answer-03,demo-jamie,I bake sourdough bread.,false,2026-12-01T15:02:00Z
+answer-04,demo-robin,I collect rare fountain pens.,true,2026-12-01T15:03:00Z

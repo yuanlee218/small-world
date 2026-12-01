@@ -89,3 +89,7 @@ Validation inherited from the functional frontend on November 30, 2026 (visual r
 - Desktop and mobile screenshots inspected for home, dashboard and match card. Home, dashboard, registration and all eight match states fit a 390px viewport without horizontal overflow.
 - Django: 15 tests discovered, 14 passed, one PostgreSQL-only concurrency test skipped on SQLite; system check clean. Production `collectstatic` builds the font and stylesheet manifest successfully.
 - Matching and interaction persistence still require the teammates' backend integration described above. No production deployment is claimed.
+
+## Concrete team contract
+
+See [matching-v1.md](../contracts/matching-v1.md) for proposed endpoint routes, viewer-specific state transitions, privacy rules, Part 1/Part 3 ownership and downloadable CSV headers/examples. These routes remain a design contract until the interaction backend implements them.

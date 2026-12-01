@@ -1,0 +1,2 @@
+match_id,drop_date,student_a_id,student_b_id,shared_tag_id,hint,published_at_utc,algorithm_version
+match-demo-001,2026-12-02,demo-alex,demo-sam,film-camera-repair,You both enjoy bringing something from the past back to life.,2026-12-03T01:00:00Z,matching-v1
