@@ -6,10 +6,11 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from .forms import ProfileAnswerForm
-from .models import ProfileAnswer
+from .models import LEGACY_QUESTION_KEY, ProfileAnswer
 from drops.models import WeeklyOptIn
 from drops.views import upcoming_drop
 from .questionnaire import get_questionnaire_backend
+from matching.cards import match_card_for
 
 
 @never_cache
@@ -28,9 +29,11 @@ def dashboard(request):
             "questionnaire_enabled": True, "saved_answer_count": answered,
             "has_answers": answered >= 2, "cutoff": cutoff,
             "joined": WeeklyOptIn.objects.filter(student=request.user, drop_date=cutoff.date()).exists(),
+            "match": match_card_for(request.user),
         })
     profile_answer, _ = ProfileAnswer.objects.get_or_create(
         user=request.user,
+        question_key=LEGACY_QUESTION_KEY,
         defaults={"answer": ""},
     )
 

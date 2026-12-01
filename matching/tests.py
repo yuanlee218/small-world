@@ -1,0 +1,559 @@
+"""Tests for tagging, matching, hints and the organizer page.
+
+Nothing here calls the real LLM. Model calls are replaced by small fakes, and
+OPENROUTER_API_KEY is forced empty or fake so a real request cannot happen.
+"""
+
+import os
+from datetime import date
+from io import StringIO
+from unittest.mock import patch
+
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.test import SimpleTestCase, TestCase, override_settings
+from django.urls import reverse
+
+from accounts.models import LEGACY_POLICY, V2_POLICY, KnownClassmate, ProfileAnswer, StudentProfile
+from drops.models import WeeklyOptIn
+
+from . import engine, hints, llm, tagging
+from .demo_catalog import CATALOG, FILM_CAMERA_REPAIR
+from .engine import Participant, Weights, rarity, score_pair
+from .evaluation import load_cases, run_eval
+from .models import AnswerTag, AnswerTagging, DropRun, Match, Tag, text_hash
+from .services import build_pool, current_match_state, run_drop
+
+DROP = date(2026, 12, 2)
+User = get_user_model()
+
+
+def person(pk, public=(), **kwargs):
+    return Participant(id=pk, public=frozenset(public), **{
+        k: frozenset(v) if k in {"private", "teach", "learn", "known"} else v for k, v in kwargs.items()
+    })
+
+
+COUNTS = {"subway-maps": 2, "ghibli": 40, "tennis": 20, "pens": 5}
+
+
+class ScoringTests(SimpleTestCase):
+    def test_rarer_shared_tag_scores_higher(self):
+        self.assertGreater(rarity(2, 200), rarity(40, 200))
+        self.assertGreater(rarity(200, 200), 0)
+        rare = score_pair(person(1, ["subway-maps"]), person(2, ["subway-maps"]), COUNTS, 200)
+        common = score_pair(person(1, ["ghibli"]), person(2, ["ghibli"]), COUNTS, 200)
+        self.assertGreater(rare.score, common.score)
+
+    def test_no_shared_public_tag_means_no_pair(self):
+        self.assertIsNone(score_pair(person(1, ["ghibli"]), person(2, ["tennis"]), COUNTS, 200))
+
+    def test_headline_is_the_rarest_shared_tag_and_others_count_half(self):
+        scored = score_pair(person(1, ["subway-maps", "ghibli"]), person(2, ["subway-maps", "ghibli"]), COUNTS, 200)
+        self.assertEqual(scored.tag, "subway-maps")
+        expected = rarity(2, 200) + 0.5 * rarity(40, 200)
+        self.assertAlmostEqual(scored.score, expected, places=3)
+
+    def test_private_overlap_adds_points_but_never_makes_a_pair(self):
+        only_private = score_pair(person(1, ["ghibli"], private=["pens"]),
+                                  person(2, ["tennis"], private=["pens"]), COUNTS, 200)
+        self.assertIsNone(only_private)
+        plain = score_pair(person(1, ["ghibli"]), person(2, ["ghibli"]), COUNTS, 200)
+        boosted = score_pair(person(1, ["ghibli"], private=["pens"]),
+                             person(2, ["ghibli"], private=["pens"]), COUNTS, 200)
+        self.assertGreater(boosted.score, plain.score)
+        self.assertEqual(boosted.tag, "ghibli")  # the private tag is never the headline
+
+    def test_private_tag_is_never_the_headline_even_when_rarer(self):
+        scored = score_pair(person(1, ["ghibli"], private=["subway-maps"]),
+                            person(2, ["ghibli", "subway-maps"]), COUNTS, 200)
+        self.assertEqual(scored.tag, "ghibli")
+
+    def test_teach_and_learn_on_the_same_tag_is_a_bonus(self):
+        plain = score_pair(person(1, ["tennis"]), person(2, ["tennis"]), COUNTS, 200)
+        fit = score_pair(person(1, ["tennis"], teach=["tennis"]), person(2, ["tennis"], learn=["tennis"]), COUNTS, 200)
+        self.assertTrue(fit.complementary)
+        self.assertAlmostEqual(fit.score, plain.score * 1.25, places=3)
+        both_teach = score_pair(person(1, ["tennis"], teach=["tennis"]), person(2, ["tennis"], teach=["tennis"]), COUNTS, 200)
+        self.assertFalse(both_teach.complementary)
+
+    def test_knowing_each_other_in_either_direction_blocks_the_pair(self):
+        self.assertIsNone(score_pair(person(1, ["ghibli"], known=[2]), person(2, ["ghibli"]), COUNTS, 200))
+        self.assertIsNone(score_pair(person(1, ["ghibli"]), person(2, ["ghibli"], known=[1]), COUNTS, 200))
+
+    def test_small_adjustments(self):
+        base = score_pair(person(1, ["ghibli"]), person(2, ["ghibli"]), COUNTS, 200).score
+        school = score_pair(person(1, ["ghibli"], school="law", class_year="2027"),
+                            person(2, ["ghibli"], school="management", class_year="2027"), COUNTS, 200)
+        self.assertAlmostEqual(school.score, base * 1.10, places=3)
+        year = score_pair(person(1, ["ghibli"], school="law", class_year="2027"),
+                          person(2, ["ghibli"], school="law", class_year="2028"), COUNTS, 200)
+        self.assertAlmostEqual(year.score, base * 1.05, places=3)
+        friends = score_pair(person(1, ["ghibli"], known=[7, 8]), person(2, ["ghibli"], known=[7, 8]), COUNTS, 200)
+        self.assertAlmostEqual(friends.score, base * 0.85, places=3)
+        repeat = score_pair(person(1, ["ghibli"], last_tag="ghibli"), person(2, ["ghibli"]), COUNTS, 200)
+        self.assertAlmostEqual(repeat.score, base * 0.80, places=3)
+        owed = score_pair(person(1, ["ghibli"], was_unmatched=True), person(2, ["ghibli"]), COUNTS, 200)
+        self.assertAlmostEqual(owed.score, base * 1.15, places=3)
+
+    def test_adjustments_never_outweigh_a_clearly_better_interest(self):
+        """A rare overlap with every penalty still beats a common one with every bonus."""
+        worst_rare = score_pair(person(1, ["subway-maps"], known=[7], last_tag="subway-maps"),
+                                person(2, ["subway-maps"], known=[7]), COUNTS, 200)
+        best_common = score_pair(person(3, ["ghibli"], school="law", was_unmatched=True),
+                                 person(4, ["ghibli"], school="art"), COUNTS, 200)
+        self.assertGreater(worst_rare.score, best_common.score)
+
+    def test_a_fresh_topic_is_preferred_as_headline(self):
+        scored = score_pair(person(1, ["subway-maps", "pens"], last_tag="subway-maps"),
+                            person(2, ["subway-maps", "pens"]), COUNTS, 200)
+        self.assertEqual(scored.tag, "pens")
+        self.assertNotIn("repeated_topic", scored.breakdown["multipliers"])
+
+    def test_theme_matching_is_off_unless_asked_for(self):
+        a = Participant(id=1, public=frozenset(["subway-maps"]), themes={"subway-maps": "maps"})
+        b = Participant(id=2, public=frozenset(["sea-charts"]), themes={"sea-charts": "maps"})
+        self.assertIsNone(score_pair(a, b, COUNTS, 200))
+        themed = score_pair(a, b, COUNTS, 200, theme_counts={"maps": 2}, theme_matching=True)
+        self.assertEqual((themed.kind, themed.tag), ("theme", "maps"))
+        specific = score_pair(person(1, ["subway-maps"]), person(2, ["subway-maps"]), COUNTS, 200)
+        self.assertLess(themed.score, specific.score)
+
+
+class PoolMatchingTests(SimpleTestCase):
+    def test_each_person_is_paired_at_most_once_and_total_score_is_best(self):
+        # 1 and 2 share the rare tag. Pairing them leaves 3 and 4 for each other,
+        # which beats greedy alternatives such as 1+3.
+        people = [person(1, ["subway-maps", "ghibli"]), person(2, ["subway-maps"]),
+                  person(3, ["ghibli", "tennis"]), person(4, ["tennis"]), person(5, ["pens"])]
+        pairs = engine.match_pool(people, COUNTS, 200)
+        self.assertEqual({(p.a, p.b) for p in pairs}, {(1, 2), (3, 4)})
+        seen = [x for p in pairs for x in (p.a, p.b)]
+        self.assertEqual(len(seen), len(set(seen)))
+
+    def test_blocked_pairs_are_skipped(self):
+        people = [person(1, ["subway-maps"]), person(2, ["subway-maps"])]
+        self.assertEqual(engine.match_pool(people, COUNTS, 200, blocked={frozenset((1, 2))}), [])
+
+    def test_same_input_gives_same_pairs(self):
+        people = [person(i, ["ghibli"]) for i in range(1, 9)]
+        first = engine.match_pool(people, COUNTS, 200)
+        second = engine.match_pool(list(reversed(people)), COUNTS, 200)
+        self.assertEqual(first, second)
+
+
+def fake_model(answers_to_tags):
+    """A stand-in for the LLM: returns preset tags per question key."""
+    def complete(system, user, schema_name, schema, **kwargs):
+        import json
+        asked = json.loads(user)["answers"]
+        return {"answers": [
+            {"question_key": a["question_key"], "tags": answers_to_tags.get(a["text"], [])} for a in asked
+        ]}
+    return complete
+
+
+def tag(raw, label, existing="", theme=""):
+    return {"raw_tag": raw, "existing_slug": existing, "label": label, "theme": theme}
+
+
+class ExtractTagsTests(SimpleTestCase):
+    def test_synonym_reuses_the_existing_tag(self):
+        vocabulary = [{"slug": "film-camera-repair", "label": "film camera repair"}]
+        out = tagging.extract_tags(
+            [{"question_key": "weekend", "text": "restoring analog cameras"}], vocabulary,
+            complete=fake_model({"restoring analog cameras": [tag("restoring analog cameras", "analog camera restoration", "film-camera-repair")]}),
+        )
+        self.assertEqual(out["weekend"][0]["slug"], "film-camera-repair")
+        self.assertEqual(out["weekend"][0]["label"], "film camera repair")
+        self.assertFalse(out["weekend"][0]["is_new"])
+
+    def test_new_label_that_collides_with_an_existing_slug_is_not_duplicated(self):
+        vocabulary = [{"slug": "old-subway-maps", "label": "old subway maps"}]
+        out = tagging.extract_tags(
+            [{"question_key": "collect", "text": "x"}], vocabulary,
+            complete=fake_model({"x": [tag("x", "Old  Subway Maps")]}),
+        )
+        self.assertEqual((out["collect"][0]["slug"], out["collect"][0]["is_new"]), ("old-subway-maps", False))
+
+    def test_invented_existing_slug_becomes_a_new_tag(self):
+        out = tagging.extract_tags(
+            [{"question_key": "collect", "text": "x"}], [],
+            complete=fake_model({"x": [tag("x", "sea charts", existing="made-up")]}),
+        )
+        self.assertEqual((out["collect"][0]["slug"], out["collect"][0]["is_new"]), ("sea-charts", True))
+
+    def test_sensitive_duplicate_extra_and_unknown_items_are_dropped(self):
+        out = tagging.extract_tags(
+            [{"question_key": "weekend", "text": "x"}], [],
+            complete=lambda *a, **k: {"answers": [
+                {"question_key": "weekend", "tags": [
+                    tag("church choir", "church choir"), tag("a", "tennis"), tag("b", "Tennis"),
+                    tag("c", "chess"), tag("d", "go"), tag("e", "bridge"),
+                ]},
+                {"question_key": "not-asked", "tags": [tag("z", "zzz")]},
+            ]},
+        )
+        self.assertEqual([t["slug"] for t in out["weekend"]], ["tennis", "chess", "go"])
+        self.assertNotIn("not-asked", out)
+
+    def test_wrong_shape_is_an_error(self):
+        with self.assertRaises(llm.LLMError):
+            tagging.extract_tags([{"question_key": "k", "text": "x"}], [], complete=lambda *a, **k: {"answers": "no"})
+
+
+@override_settings(OPENROUTER_API_KEY="", SMALL_WORLD_TAG_ON_SAVE=False)
+class TagUserTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="tagger")
+
+    def answer(self, key, text, private=False, policy=V2_POLICY):
+        return ProfileAnswer.objects.create(user=self.user, question_key=key, answer=text,
+                                            is_private=private, privacy_policy_version=policy)
+
+    def test_tags_are_stored_and_untouched_answers_are_not_sent_again(self):
+        self.answer("niche_topic", "old film cameras")
+        model = fake_model({"old film cameras": [tag("old film cameras", "film camera repair", theme="film photography")]})
+        self.assertEqual(tagging.tag_user(self.user, complete=model), 1)
+        self.assertEqual(Tag.objects.get().theme, "film photography")
+        self.assertEqual(AnswerTag.objects.count(), 1)
+
+        def must_not_run(*a, **k):
+            raise AssertionError("an unchanged answer was sent to the model again")
+        self.assertEqual(tagging.tag_user(self.user, complete=must_not_run), 0)
+
+    def test_two_wordings_from_two_students_share_one_tag(self):
+        other = User.objects.create_user(username="other")
+        self.answer("niche_topic", "I repair old film cameras.")
+        ProfileAnswer.objects.create(user=other, question_key="weekend", answer="I restore vintage analog cameras.",
+                                     privacy_policy_version=V2_POLICY)
+        tagging.tag_user(self.user, complete=fake_model(
+            {"I repair old film cameras.": [tag("repair old film cameras", "film camera repair")]}))
+
+        def second(system, user, *a, **k):
+            import json
+            sent = json.loads(user)
+            self.assertIn({"slug": "film-camera-repair", "label": "film camera repair"}, sent["existing_tags"])
+            return {"answers": [{"question_key": "weekend", "tags": [
+                tag("restore vintage analog cameras", "analog camera restoration", "film-camera-repair")]}]}
+        tagging.tag_user(other, complete=second)
+        self.assertEqual(Tag.objects.count(), 1)
+        self.assertEqual(Tag.objects.get().answer_tags.count(), 2)
+
+    def test_edited_answer_is_retagged_and_stale_tags_stop_counting(self):
+        answer = self.answer("niche_topic", "chess")
+        tagging.tag_user(self.user, complete=fake_model({"chess": [tag("chess", "chess")]}))
+        answer.answer = "bouldering"
+        answer.save()
+        self.assertFalse(answer.tagging.is_current())
+        WeeklyOptIn.objects.create(drop_date=DROP, student=self.user)
+        participants, counts, *_ = build_pool(DROP)
+        self.assertEqual(participants, [])
+        self.assertEqual(counts, {})
+        tagging.tag_user(self.user, complete=fake_model({"bouldering": [tag("bouldering", "bouldering")]}))
+        self.assertEqual(list(AnswerTag.objects.values_list("tag__slug", flat=True)), ["bouldering"])
+
+    def test_legacy_private_answers_are_never_sent_but_v2_private_ones_are(self):
+        self.answer("niche_topic", "secret old", private=True, policy=LEGACY_POLICY)
+        self.answer("collect", "secret new", private=True, policy=V2_POLICY)
+        sent = []
+
+        def model(system, user, *a, **k):
+            import json
+            sent.extend(x["text"] for x in json.loads(user)["answers"])
+            return {"answers": []}
+        tagging.tag_user(self.user, complete=model)
+        self.assertEqual(sent, ["secret new"])
+
+    def test_model_failure_stores_nothing_and_does_not_raise_from_tag_pending(self):
+        self.answer("niche_topic", "chess")
+
+        def broken(*a, **k):
+            raise llm.LLMError("down")
+        with patch("matching.llm.complete_json", broken):
+            self.assertEqual(tagging.tag_pending([self.user]), (0, 1))
+        self.assertFalse(AnswerTagging.objects.exists())
+
+
+class HintTests(SimpleTestCase):
+    def test_leak_check(self):
+        self.assertTrue(hints.reveals("You both love old subway maps.", "old subway maps"))
+        self.assertTrue(hints.reveals("You both care about a map of the city.", "old subway maps"))
+        self.assertFalse(hints.reveals("You both cross a city without leaving the table.", "old subway maps"))
+
+    def test_every_seeded_hint_keeps_its_secret(self):
+        for slug, label, _, hint, activity in [e[:5] for e in CATALOG] + [FILM_CAMERA_REPAIR]:
+            with self.subTest(slug=slug):
+                self.assertFalse(hints.reveals(hint, label), hint)
+                self.assertFalse(hints.reveals(activity, label), activity)
+
+    def test_leaking_or_unknown_hints_are_rejected(self):
+        out = hints.write_hints(
+            {"tennis": "tennis", "chess-openings": "chess openings"},
+            complete=lambda *a, **k: {"hints": [
+                {"slug": "tennis", "hint": "You both love tennis.", "activity": "Play."},
+                {"slug": "chess-openings", "hint": "You both care about the first few moves.", "activity": "Play a quick game."},
+                {"slug": "other", "hint": "x", "activity": "y"},
+            ]},
+        )
+        self.assertEqual(list(out), ["chess-openings"])
+
+
+class PipelineMixin:
+    """Helpers to build tagged students without any model call."""
+
+    def student(self, username, answers, school="management", class_year="2027", opted_in=True):
+        user = User.objects.create_user(username=username, email=f"{username}@yale.edu", first_name=username.title())
+        StudentProfile.objects.create(user=user, school=school, class_year=class_year)
+        for key, text, slug, private in answers:
+            answer = ProfileAnswer.objects.create(user=user, question_key=key, answer=text, is_private=private,
+                                                  privacy_policy_version=V2_POLICY)
+            AnswerTagging.objects.create(answer=answer, text_hash=text_hash(text), source="seed")
+            tag_obj, _ = Tag.objects.get_or_create(slug=slug, defaults={"label": slug.replace("-", " ")})
+            AnswerTag.objects.create(answer=answer, tag=tag_obj, raw_tag=text)
+        if opted_in:
+            WeeklyOptIn.objects.create(drop_date=DROP, student=user)
+        return user
+
+
+@override_settings(OPENROUTER_API_KEY="", SMALL_WORLD_TAG_ON_SAVE=False)
+class RunDropTests(PipelineMixin, TestCase):
+    def setUp(self):
+        self.alex = self.student("alex", [("niche_topic", "I repair old film cameras.", "film-camera-repair", False)])
+        self.sam = self.student("sam", [("weekend", "I restore vintage analog cameras.", "film-camera-repair", False)])
+        self.jamie = self.student("jamie", [("teach", "sourdough", "sourdough-baking", False)])
+        self.robin = self.student("robin", [("collect", "pens", "film-camera-repair", True)])
+
+    def test_two_wordings_one_tag_one_published_pair(self):
+        run = run_drop(DROP)
+        self.assertEqual((run.status, run.pair_count, run.pool_size, run.eligible_count), ("complete", 1, 4, 3))
+        match = Match.objects.get()
+        self.assertEqual({match.student_a, match.student_b}, {self.alex, self.sam})
+        self.assertEqual(match.shared_tag.slug, "film-camera-repair")
+        self.assertIsNotNone(match.published_at)
+        self.assertTrue(match.hint)
+        self.assertFalse(hints.reveals(match.hint, match.shared_tag.label))
+        self.assertEqual(match.reveal_text(), "film camera repair")
+
+    def test_running_again_changes_nothing(self):
+        first = run_drop(DROP)
+        match = Match.objects.get()
+        self.student("late", [("niche_topic", "cameras", "film-camera-repair", False)])
+        again = run_drop(DROP)
+        self.assertEqual(again.pk, first.pk)
+        self.assertEqual(Match.objects.get().public_id, match.public_id)
+        self.assertEqual(Match.objects.count(), 1)
+
+    def test_interrupted_run_keeps_its_pairs_and_then_publishes(self):
+        with patch("matching.services.hints.ensure_hints", side_effect=RuntimeError("crash")):
+            with self.assertRaises(RuntimeError):
+                run_drop(DROP)
+        unpublished = Match.objects.get()
+        self.assertIsNone(unpublished.published_at)
+        self.assertEqual(current_match_state(self.alex), ("waiting", None))
+        run = run_drop(DROP)
+        self.assertEqual(run.status, "complete")
+        self.assertEqual(Match.objects.get().public_id, unpublished.public_id)
+        self.assertIsNotNone(Match.objects.get().published_at)
+
+    def test_not_opted_in_private_only_and_known_classmates_are_never_paired(self):
+        WeeklyOptIn.objects.filter(student=self.sam).delete()
+        self.assertEqual(run_drop(DROP).pair_count, 0)  # robin's only tag is private
+
+    def test_known_classmate_email_blocks_the_pair_in_either_direction(self):
+        KnownClassmate.objects.create(user=self.sam, email="ALEX@yale.edu")
+        self.assertEqual(run_drop(DROP).pair_count, 0)
+        self.assertEqual(KnownClassmate.objects.get().known_user, self.alex)
+
+    def test_earlier_pair_is_not_matched_again(self):
+        earlier = DropRun.objects.create(drop_date=date(2026, 11, 25), status="complete", algorithm_version="t")
+        a, b = sorted([self.alex, self.sam], key=lambda u: u.pk)
+        Match.objects.create(run=earlier, drop_date=earlier.drop_date, student_a=a, student_b=b,
+                             shared_tag=Tag.objects.get(slug="film-camera-repair"), score=1, algorithm_version="t")
+        self.assertEqual(run_drop(DROP).pair_count, 0)
+
+    def test_what_each_student_sees(self):
+        outsider = self.student("outsider", [("niche_topic", "x", "x", False)], opted_in=False)
+        self.assertEqual(current_match_state(outsider), (None, None))
+        self.assertEqual(current_match_state(self.alex), ("waiting", None))
+        run_drop(DROP)
+        state, match = current_match_state(self.alex)
+        self.assertEqual(state, "matched")
+        self.assertEqual(match.partner_of(self.alex), self.sam)
+        self.assertEqual(current_match_state(self.jamie), ("no_match", None))
+
+    def test_hiding_the_answer_after_matching_makes_the_interest_unavailable(self):
+        run_drop(DROP)
+        match = Match.objects.get()
+        self.assertTrue(match.shared_interest_available())
+        ProfileAnswer.objects.filter(user=self.sam).update(is_private=True)
+        self.assertFalse(match.shared_interest_available())
+
+    def test_dashboard_shows_hint_but_never_the_interest(self):
+        run_drop(DROP)
+        self.client.force_login(self.alex)
+        response = self.client.get(reverse("dashboard"))
+        self.assertContains(response, "Sam")
+        self.assertContains(response, Match.objects.get().hint.split(".")[0])
+        self.assertNotContains(response, "film camera repair")
+        self.assertNotContains(response, "film-camera-repair")
+
+    def test_model_writes_the_hint_when_available_and_unsafe_output_falls_back(self):
+        def model(system, user, schema_name, schema, **kwargs):
+            return {"hints": [{"slug": "film-camera-repair", "hint": "You both rescue old machines that still click.",
+                               "activity": "Bring one you fixed."}]}
+        with override_settings(OPENROUTER_API_KEY="test-key"), patch("matching.llm.complete_json", model):
+            run_drop(DROP)
+        match = Match.objects.get()
+        self.assertEqual((match.hint_source, match.hint), ("llm", "You both rescue old machines that still click."))
+
+    def test_leaky_model_hint_is_replaced_by_the_neutral_line(self):
+        def leaky(*a, **k):
+            return {"hints": [{"slug": "film-camera-repair", "hint": "You both repair film cameras.", "activity": "x"}]}
+        with override_settings(OPENROUTER_API_KEY="test-key"), patch("matching.llm.complete_json", leaky):
+            run_drop(DROP)
+        match = Match.objects.get()
+        self.assertEqual((match.hint_source, match.hint), ("fallback", hints.FALLBACK_HINT))
+
+
+@override_settings(OPENROUTER_API_KEY="", SMALL_WORLD_TAG_ON_SAVE=False)
+class OrganizerPageTests(PipelineMixin, TestCase):
+    def setUp(self):
+        self.student("alex", [("niche_topic", "cameras", "film-camera-repair", False)])
+        self.student("sam", [("weekend", "cameras too", "film-camera-repair", False)])
+        self.staff = User.objects.create_user(username="organizer", is_staff=True)
+        self.clock = patch("matching.views.upcoming_drop")
+        self.clock.start().return_value.date.return_value = DROP
+        self.addCleanup(self.clock.stop)
+
+    def test_only_staff_may_see_or_run_matching(self):
+        self.assertEqual(self.client.get(reverse("staff-drops")).status_code, 302)
+        self.client.force_login(User.objects.get(username="alex"))
+        self.assertEqual(self.client.get(reverse("staff-drops")).status_code, 403)
+        self.assertEqual(self.client.post(reverse("staff-drops"), {"drop_date": DROP.isoformat()}).status_code, 403)
+        self.assertFalse(DropRun.objects.exists())
+
+    def test_staff_runs_matching_once_and_sees_the_pairs(self):
+        self.client.force_login(self.staff)
+        self.assertContains(self.client.get(reverse("staff-drops")), "Run this week’s matching now")
+        response = self.client.post(reverse("staff-drops"), {"drop_date": DROP.isoformat()}, follow=True)
+        self.assertContains(response, "Matched 1 pairs")
+        self.assertContains(response, "film camera repair")
+        again = self.client.post(reverse("staff-drops"), {"drop_date": DROP.isoformat()}, follow=True)
+        self.assertContains(again, "already matched")
+        self.assertEqual(Match.objects.count(), 1)
+
+    def test_bad_or_empty_drop_dates(self):
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.post(reverse("staff-drops"), {"drop_date": "nope"}).status_code, 404)
+        self.client.post(reverse("staff-drops"), {"drop_date": "2030-01-02"})
+        self.assertFalse(DropRun.objects.exists())
+
+
+@override_settings(OPENROUTER_API_KEY="", SMALL_WORLD_TAG_ON_SAVE=False)
+class SeedAndExportTests(TestCase):
+    def test_seed_twice_then_match_the_demo_pair(self):
+        env = {"GRADER_PASSWORD": "grader-pass", "ORGANIZER_PASSWORD": "organizer-pass",
+               "DEMO_PASSWORD": "demo-pass", "SEED_DEMO_DATA": "1"}
+        with patch.dict(os.environ, env), patch("matching.demo.upcoming_drop") as clock:
+            clock.return_value.date.return_value = DROP
+            call_command("seed", stdout=StringIO())
+            users, answers, tags = User.objects.count(), ProfileAnswer.objects.count(), AnswerTag.objects.count()
+            call_command("seed", stdout=StringIO())
+        self.assertEqual((User.objects.count(), ProfileAnswer.objects.count(), AnswerTag.objects.count()),
+                         (users, answers, tags))
+        self.assertEqual(users, 200 + 4 + 2)
+        self.assertTrue(User.objects.get(username="organizer").is_staff)
+        self.assertFalse(User.objects.get(username="grader").is_staff)
+        self.assertTrue(self.client.login(username="demo-alex", password="demo-pass"))
+
+        run_drop(DROP)
+        pairs = {frozenset((m.student_a.username, m.student_b.username)) for m in
+                 Match.objects.select_related("student_a", "student_b")}
+        self.assertIn(frozenset(("demo-alex", "demo-sam")), pairs)
+        robin = User.objects.get(username="demo-robin")
+        self.assertEqual(current_match_state(robin), ("no_match", None))  # every answer is private
+
+        out = StringIO()
+        with patch("sys.stdout", out):
+            call_command("export_matches", DROP.isoformat())
+        lines = out.getvalue().splitlines()
+        self.assertEqual(lines[0], "match_id,drop_date,student_a_id,student_b_id,shared_tag_id,hint,published_at_utc,algorithm_version")
+        self.assertEqual(len(lines) - 1, Match.objects.count())
+
+
+class EvaluationHarnessTests(SimpleTestCase):
+    def test_cases_file_is_well_formed(self):
+        cases = load_cases()
+        self.assertGreaterEqual(len(cases["same"]), 10)
+        self.assertTrue(all({"a", "b"} <= set(c) for c in cases["same"] + cases["different"]))
+
+    def test_harness_scores_a_perfect_and_a_careless_model(self):
+        cases = {"same": [{"a": "repair film cameras", "b": "restore analog cameras"}],
+                 "different": [{"a": "subway maps", "b": "sea charts"}],
+                 "no_tags": ["nothing really"]}
+
+        def perfect(system, user, *a, **k):
+            import json
+            sent = json.loads(user)
+            text = sent["answers"][0]["text"]
+            known = {t["slug"] for t in sent["existing_tags"]}
+            table = {"repair film cameras": "film camera repair", "restore analog cameras": "film camera repair",
+                     "subway maps": "subway maps", "sea charts": "sea charts"}
+            if text not in table:
+                return {"answers": [{"question_key": "niche_topic", "tags": []}]}
+            slug = table[text].replace(" ", "-")
+            return {"answers": [{"question_key": "niche_topic", "tags": [
+                tag(text, table[text], existing=slug if slug in known else "")]}]}
+
+        results, score = run_eval(cases, complete=perfect)
+        self.assertEqual(score, 1.0, results)
+
+        def careless(system, user, *a, **k):
+            import json
+            text = json.loads(user)["answers"][0]["text"]
+            return {"answers": [{"question_key": "niche_topic", "tags": [tag(text, text)]}]}
+
+        results, score = run_eval(cases, complete=careless)
+        self.assertEqual([r["passed"] for r in results], [False, True, False])
+
+    def test_model_errors_count_as_failures_not_crashes(self):
+        def broken(*a, **k):
+            raise llm.LLMError("down")
+        results, score = run_eval({"same": [{"a": "x", "b": "y"}]}, complete=broken)
+        self.assertEqual(score, 0.0)
+
+
+class LLMClientTests(SimpleTestCase):
+    @override_settings(OPENROUTER_API_KEY="")
+    def test_no_key_means_no_request(self):
+        with patch("matching.llm.requests.post") as post, self.assertRaises(llm.LLMError):
+            llm.complete_json("s", "u", "n", {})
+        post.assert_not_called()
+
+    @override_settings(OPENROUTER_API_KEY="test-key")
+    def test_bad_responses_become_llm_errors_without_leaking_the_key(self):
+        import requests
+
+        class Response:
+            def __init__(self, body, status=200):
+                self.body, self.status_code = body, status
+
+            def raise_for_status(self):
+                if self.status_code >= 400:
+                    raise requests.HTTPError(response=self)
+
+            def json(self):
+                return self.body
+
+        for response in (Response({}, 402), Response({"choices": []}),
+                         Response({"choices": [{"finish_reason": "length", "message": {"content": "{}"}}]}),
+                         Response({"choices": [{"finish_reason": "stop", "message": {"content": "not json"}}]})):
+            with patch("matching.llm.requests.post", return_value=response):
+                with self.assertRaises(llm.LLMError) as caught:
+                    llm.complete_json("s", "u", "n", {})
+                self.assertNotIn("test-key", str(caught.exception))
+        good = Response({"choices": [{"finish_reason": "stop", "message": {"content": '{"ok": true}'}}]})
+        with patch("matching.llm.requests.post", return_value=good) as post:
+            self.assertEqual(llm.complete_json("s", "u", "n", {}), {"ok": True})
+        self.assertEqual(post.call_args.kwargs["json"]["response_format"]["type"], "json_schema")
