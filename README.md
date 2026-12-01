@@ -91,3 +91,5 @@ After deploying, sign in, sign out, and use a private window for the A/B page. R
 ## Frontend components
 
 See [The Index adaptation and backend handoff](docs/mgt656/design/the-index.md) for visual-reference estimates, local setup and match-card integration. With `DJANGO_DEBUG=1`, authenticated developers can inspect all eight match states at `/dev/ui/`. Real profile and opt-in actions remain at `/dashboard` and `/weekly-drop/`.
+
+The multi-question frontend and school-based profile handoff are documented in [Questionnaire v2](docs/mgt656/contracts/questionnaire-v2/README.md). With DEBUG enabled, `/dev/questionnaire/` is a validation-only preview; real storage must be supplied by the backend adapter before enabling `/questionnaire/`.

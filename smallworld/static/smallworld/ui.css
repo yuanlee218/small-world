@@ -1433,3 +1433,80 @@ textarea::placeholder {
     max-width: 100%;
   }
 }
+/* Questionnaire v2: same type, paper surfaces and ruled form sections. */
+.questionnaire-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+  gap: 72px;
+  align-items: start;
+}
+.form-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+.question-row {
+  border: 0;
+  border-top: 1px solid var(--line);
+  padding: 24px 0 0;
+  margin: 0 0 28px;
+  min-width: 0;
+}
+.question-row legend {
+  font: 400 26px/1.2 var(--display);
+  padding: 0 0 18px;
+  width: 100%;
+}
+.question-number {
+  display: inline-block;
+  font: 22px var(--label);
+  color: var(--wine);
+  margin-right: 14px;
+}
+.question-row textarea {
+  min-height: 110px;
+}
+.question-row .privacy-row {
+  border: 0;
+  padding: 14px 0 0;
+}
+.questionnaire-note {
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  padding: 28px;
+  position: sticky;
+  top: 24px;
+}
+.questionnaire-note > .help {
+  margin-top: 24px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 720px) {
+  .questionnaire-grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+  .form-columns {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .questionnaire-note {
+    position: static;
+  }
+  .question-row legend {
+    font-size: 25px;
+  }
+  .questionnaire-grid .card-header {
+    flex-wrap: wrap;
+  }
+}
