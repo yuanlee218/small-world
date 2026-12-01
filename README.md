@@ -66,6 +66,30 @@ call required by #8.
 API references: [chat completions](https://openrouter.ai/docs/api/reference/overview)
 and [structured outputs](https://openrouter.ai/docs/guides/features/structured-outputs).
 
+## Tags and matching
+
+Questionnaire answers are tagged through OpenRouter, students who share a
+rare, specific tag are paired once a week, and each pair gets a hint that does
+not name the interest. Rules, weights and teammate notes are in
+[docs/mgt656/handoff/part1-tags-matching.md](docs/mgt656/handoff/part1-tags-matching.md);
+the technical write-up is in [docs/mgt656/technical.md](docs/mgt656/technical.md).
+
+For local development, copy these into an untracked `.env` file in the project
+root (it is read only when present, and is ignored by git):
+
+```sh
+DJANGO_DEBUG=1
+GRADER_PASSWORD=choose-a-local-password
+ORGANIZER_PASSWORD=choose-a-local-password
+DEMO_PASSWORD=choose-a-local-password
+OPENROUTER_API_KEY=
+```
+
+Then `python manage.py migrate && python manage.py seed`, sign in as
+`organizer`, and run the matching at `/staff/drops/`. Without an OpenRouter
+key everything still runs: seeded students are already tagged, and new
+answers simply wait to be tagged.
+
 ## Staging deployment
 
 The official course team nickname is `muddy-sea`. Set `TEAM_NICKNAME=muddy-sea` to serve `/a7d994a` and `/a7d994a/stats`.
@@ -82,6 +106,11 @@ Set these in the host's environment settings:
 | `GRADER_PASSWORD` | Unique demo password |
 | `GRADER_USERNAME` | Optional, defaults to `grader` |
 | `TEAM_NICKNAME` | Exact team nickname from the course site |
+| `OPENROUTER_API_KEY` | Server-side key for tagging and hints. Optional, but new answers are not tagged without it. |
+| `OPENROUTER_MODEL` | Optional, defaults to `openai/gpt-4o-mini`. Must support structured output. |
+| `ORGANIZER_PASSWORD` | Creates the staff account `organizer`, which can run matching. |
+| `DEMO_PASSWORD` | Optional. Lets the four named demo accounts sign in. |
+| `SEED_DEMO_DATA` | Optional. Set to `0` to skip the fictional students. |
 | `TEAM_MEMBERS` | Optional space-separated override. Defaults to the four team members’ full names. |
 
 Leave `DJANGO_DEBUG` unset on staging. Use HTTPS for login and A/B verification. Keep the grader password out of Git and provide it privately in the course submission.
