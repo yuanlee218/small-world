@@ -32,6 +32,13 @@ is stored.
   and the answer is retried later; a failed hint call uses the neutral line
   and is retried on the next run. Saving a questionnaire and running a drop
   both succeed without the model.
+- **Checked live (December 1, 2026, local SQLite):** three new students saved
+  questionnaires and were tagged in about 2 seconds each. "The films of Hayao
+  Miyazaki" and "the Ghibli catalogue" both landed on the existing
+  `studio-ghibli-films` tag, a new `juggling` tag was created for one student
+  and reused for the next, and an answer about church produced no tag. The
+  drop then paired the two jugglers (one teaches, one wants to learn) and the
+  model wrote their hint without naming the interest.
 - **See it working:** sign in as the organizer, open `/staff/drops/`, and run
   this week's matching. The detail page lists each pair, the shared interest,
   the score parts and the hint. Sign in as `demo-alex` to see the match card
@@ -46,6 +53,9 @@ separate, and sensitive or empty answers that must produce no tag.
 - **Run against the real model:** `python manage.py eval_tagging`. It prints
   each case, the pass rate, and exits with an error below 80%
   (`--min-score` changes the bar).
+- **Latest live run (December 1, 2026):** 23 of 23 cases passed with
+  `openai/gpt-4o-mini` in about 47 seconds. One run, so treat it as a
+  snapshot; model output can vary between runs.
 - **Harness:** `matching/evaluation.py`. The unit tests run the same harness
   with a fake model, including one that passes every case and one that fails
   in known ways, so the harness is itself tested without network access.
