@@ -27,6 +27,15 @@ def pairs(count):
     return f"{count} pair{'' if count == 1 else 's'}"
 
 
+def preview_token(run):
+    """Names the preview a page showed, so Publish can only publish that one.
+
+    A recompute makes a new run, so its id changes; the pair count covers a
+    run whose pairs were chosen after the page was loaded.
+    """
+    return f"{run.pk}:{run.pair_count}"
+
+
 def staff_only(view):
     """Organizer pages: signed in and marked as staff, otherwise 403."""
 
@@ -63,10 +72,21 @@ def drops(request):
             if run is None:
                 messages.info(request, "Preview the drop first, then publish it.")
                 return redirect("staff-drops")
-            run = publish_drop(run)
-            messages.success(
-                request, f"Published {pairs(run.pair_count)} for {run.drop_date:%b %d}. Students can see their match now."
-            )
+            published = None
+            if request.POST.get("preview") == preview_token(run):
+                published = publish_drop(run, expected_pairs=run.pair_count)
+            if published is None:
+                messages.info(
+                    request,
+                    "The preview changed while this page was open, so nothing was published. "
+                    "Check the pairs again, then publish.",
+                )
+            else:
+                messages.success(
+                    request,
+                    f"Published {pairs(published.pair_count)} for {published.drop_date:%b %d}. "
+                    "Students can see their match now.",
+                )
         else:
             if action == "recompute":
                 discard_preview(requested)
@@ -135,6 +155,7 @@ def drop_detail(request, drop_date):
     if is_preview:
         pending_answers, pending_people = diagnostics.pending_summary([o.student_id for o in opt_ins])
         context.update({
+            "preview_token": preview_token(run),
             "reasons": [{"name": full_name(r["user"]), "text": r["text"]}
                         for r in diagnostics.explain_unmatched(parsed, paired)],
             "pending_answers": pending_answers,

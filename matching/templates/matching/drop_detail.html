@@ -21,6 +21,7 @@
         {% csrf_token %}
         <input type="hidden" name="drop_date" value="{{ run.drop_date|date:'Y-m-d' }}">
         <input type="hidden" name="action" value="publish">
+        <input type="hidden" name="preview" value="{{ preview_token }}">
         <button type="submit">Publish {% if run.pair_count %}these {{ run.pair_count }} pair{{ run.pair_count|pluralize }}{% else %}with no pairs{% endif %}</button>
       </form>
       <form method="post" action="{% url 'staff-drops' %}">

@@ -143,6 +143,14 @@ private interests, nobody sharing an interest, only excluded classmates, or a
 better fit elsewhere. The organizer can recompute, then publish
 (`publish_drop`). A published drop is never changed.
 
+The server runs threaded workers, so two organizer requests can overlap. Two
+safeguards cover that. Publish goes through only for the preview that was on
+the screen: if the drop was recomputed in the meantime, in another tab or by
+another organizer, nothing is published and the page asks them to look again.
+And a preview that is discarded while another request is still preparing it
+is prepared afresh instead of failing. Both are tested on SQLite; the row
+locks they rely on exist only on PostgreSQL, where this has not been run.
+
 - **Implementation and PR:** `matching/views.py`,
   `accounts/management/commands/seed.py`, and `matching/tests.py`, delivered
   in [PR #16](https://github.com/yuanlee218/small-world/pull/16).

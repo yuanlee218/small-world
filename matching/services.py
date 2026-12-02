@@ -28,6 +28,11 @@ logger = logging.getLogger(__name__)
 # Keep a web-triggered run inside the server's request timeout.
 LLM_BUDGET_SECONDS = 45
 
+# The server handles several requests at once, so one request can discard a
+# preview while another is still working on it. The loser starts over; this is
+# how many times before giving up.
+ATTEMPTS = 3
+
 
 def blocked_pairs(before_date):
     """Pairs that must never be matched again.
@@ -130,10 +135,20 @@ def prepare_drop(drop_date, triggered_by=None, use_llm=True, deadline=None):
 
     Students see nothing until publish_drop runs. Safe to repeat: pairs that
     were already chosen are kept, and a published drop is returned untouched.
+    If another request discards the preview while this one is at work, this
+    one starts over instead of failing.
     """
     if deadline is None:
         deadline = time.monotonic() + LLM_BUDGET_SECONDS if use_llm else time.monotonic() - 1
+    for _ in range(ATTEMPTS):
+        run = _prepare_once(drop_date, triggered_by, use_llm, deadline)
+        if run is not None:
+            return run
+    raise RuntimeError(f"The drop of {drop_date} kept being recomputed by other requests.")
 
+
+def _prepare_once(drop_date, triggered_by, use_llm, deadline):
+    """One attempt at prepare_drop. Returns None if the run was discarded meanwhile."""
     run, _ = DropRun.objects.get_or_create(
         drop_date=drop_date,
         defaults={"algorithm_version": engine.ALGORITHM_VERSION, "triggered_by": triggered_by},
@@ -151,7 +166,9 @@ def prepare_drop(drop_date, triggered_by=None, use_llm=True, deadline=None):
 
     # 2. Choose pairs once. A retry reuses what an earlier attempt already chose.
     with transaction.atomic():
-        run = DropRun.objects.select_for_update().get(pk=run.pk)
+        run = DropRun.objects.select_for_update().filter(pk=run.pk).first()
+        if run is None:
+            return None
         if run.status == DropRun.COMPLETE:
             return run
         if not run.matches.exists():
@@ -184,19 +201,27 @@ def prepare_drop(drop_date, triggered_by=None, use_llm=True, deadline=None):
     return run
 
 
-def publish_drop(run, deadline=None):
+def publish_drop(run, deadline=None, expected_pairs=None):
     """Make the chosen pairs of `run` visible to students, all at once.
 
-    Safe to repeat: a published drop is returned untouched.
+    Returns the published run. Returns None, publishing nothing, when this
+    preview no longer exists because it was discarded, or when it no longer
+    holds `expected_pairs` pairs: an organizer must only ever publish what was
+    on the screen. Safe to repeat: a published drop is returned untouched.
     """
     if deadline is None:
         deadline = time.monotonic() + LLM_BUDGET_SECONDS
     with transaction.atomic():
-        run = DropRun.objects.select_for_update().get(pk=run.pk)
+        run = DropRun.objects.select_for_update().filter(pk=run.pk).first()
+        if run is None:
+            return None
         if run.status == DropRun.COMPLETE:
             return run
+        matches = list(run.matches.select_related("shared_tag"))
+        if expected_pairs is not None and len(matches) != expected_pairs:
+            return None
         now = timezone.now()
-        for match in run.matches.select_related("shared_tag"):
+        for match in matches:
             if match.shared_tag_id:
                 tag = match.shared_tag
                 match.hint, match.suggested_activity, match.hint_source = tag.hint, tag.activity, tag.hint_source
@@ -217,7 +242,8 @@ def discard_preview(drop_date):
     """Throw away the unpublished pairs of a drop so they are chosen afresh.
 
     Returns True if there was something to discard. A published drop is never
-    touched.
+    touched. The run row goes too, so the next preview is a new run with a new
+    id: that id is how a Publish click is tied to the preview it came from.
     """
     with transaction.atomic():
         run = DropRun.objects.select_for_update().filter(drop_date=drop_date).first()
@@ -230,8 +256,12 @@ def discard_preview(drop_date):
 def run_drop(drop_date, triggered_by=None, use_llm=True):
     """Match everyone opted in to `drop_date` and publish in one go. Returns the DropRun."""
     deadline = time.monotonic() + LLM_BUDGET_SECONDS if use_llm else time.monotonic() - 1
-    run = prepare_drop(drop_date, triggered_by=triggered_by, use_llm=use_llm, deadline=deadline)
-    return publish_drop(run, deadline=deadline)
+    for _ in range(ATTEMPTS):
+        run = prepare_drop(drop_date, triggered_by=triggered_by, use_llm=use_llm, deadline=deadline)
+        published = publish_drop(run, deadline=deadline)
+        if published is not None:
+            return published
+    raise RuntimeError(f"The drop of {drop_date} kept being recomputed by other requests.")
 
 
 def current_match_state(user):

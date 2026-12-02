@@ -7,6 +7,7 @@ OPENROUTER_API_KEY is forced empty or fake so a real request cannot happen.
 import json
 import os
 import random
+import re
 import time
 from collections import Counter
 from datetime import date
@@ -565,6 +566,39 @@ class RunDropTests(PipelineMixin, TestCase):
         self.assertEqual(publish_drop(published).completed_at, published.completed_at)
         self.assertEqual(Match.objects.count(), 1)
 
+    def test_preparing_starts_over_when_another_request_discards_the_preview(self):
+        calls = []
+
+        def another_request_recomputes(users, deadline=None):
+            calls.append(1)
+            if len(calls) == 1:  # only the first attempt is interrupted
+                self.assertTrue(discard_preview(DROP))
+            return 0, 0
+
+        with patch("matching.services.tagging.tag_pending", another_request_recomputes):
+            run = prepare_drop(DROP)
+        self.assertEqual((len(calls), run.status, run.pair_count), (2, "pending", 1))
+        self.assertEqual(run.matches.count(), 1)
+        self.assertEqual(DropRun.objects.count(), 1)
+
+        # If it keeps happening, the request gives up loudly instead of looping forever.
+        with patch("matching.services.tagging.tag_pending", lambda users, deadline=None: discard_preview(DROP) and (0, 0)):
+            with self.assertRaises(RuntimeError):
+                prepare_drop(DROP)
+
+    def test_publishing_refuses_a_preview_that_is_gone_or_has_changed(self):
+        stale = prepare_drop(DROP, use_llm=False)
+        discard_preview(DROP)
+        self.assertIsNone(publish_drop(stale))  # recomputed by someone else: nothing to publish
+        self.assertFalse(DropRun.objects.exists())
+
+        fresh = prepare_drop(DROP, use_llm=False)
+        self.assertIsNone(publish_drop(fresh, expected_pairs=0))  # not what the organizer saw
+        self.assertEqual(Match.objects.published().count(), 0)
+        self.assertEqual(current_match_state(self.alex), ("waiting", None))
+        self.assertEqual(publish_drop(fresh, expected_pairs=1).status, "complete")
+        self.assertEqual(Match.objects.published().count(), 1)
+
     def test_not_opted_in_private_only_and_known_classmates_are_never_paired(self):
         WeeklyOptIn.objects.filter(student=self.sam).delete()
         self.assertEqual(run_drop(DROP).pair_count, 0)  # robin's only tag is private
@@ -638,6 +672,12 @@ class RunDropTests(PipelineMixin, TestCase):
 
 @override_settings(OPENROUTER_API_KEY="", SMALL_WORLD_TAG_ON_SAVE=False)
 class OrganizerPageTests(PipelineMixin, TestCase):
+    def publish(self, preview_page):
+        """Press Publish on a preview page, sending what its form holds."""
+        token = re.search(r'name="preview" value="([^"]*)"', preview_page.content.decode()).group(1)
+        return self.client.post(reverse("staff-drops"), {
+            "drop_date": DROP.isoformat(), "action": "publish", "preview": token}, follow=True)
+
     def setUp(self):
         self.student("alex", [("niche_topic", "cameras", "film-camera-repair", False)])
         self.student("sam", [("weekend", "cameras too", "film-camera-repair", False)])
@@ -670,8 +710,7 @@ class OrganizerPageTests(PipelineMixin, TestCase):
         self.assertEqual(current_match_state(alex), ("waiting", None))
         self.assertContains(self.client.get(reverse("staff-drops")), "Open the preview")
 
-        response = self.client.post(reverse("staff-drops"), {"drop_date": DROP.isoformat(), "action": "publish"},
-                                    follow=True)
+        response = self.publish(response)
         self.assertContains(response, "Published 1 pair for")
         self.assertNotContains(response, "This is a preview")
         self.assertEqual(current_match_state(alex)[0], "matched")
@@ -706,6 +745,26 @@ class OrganizerPageTests(PipelineMixin, TestCase):
         self.assertEqual(Match.objects.published().count(), 0)
         self.assertEqual(self.client.post(url, {"drop_date": DROP.isoformat(), "action": "delete"}).status_code, 404)
 
+    def test_publish_only_publishes_the_preview_that_was_on_screen(self):
+        self.client.force_login(self.staff)
+        url = reverse("staff-drops")
+        first_page = self.client.post(url, {"drop_date": DROP.isoformat(), "action": "preview"}, follow=True)
+        # Meanwhile two more people join and the drop is recomputed, say in another tab.
+        self.student("kim", [("niche_topic", "maps", "old-subway-maps", False)])
+        self.student("lee", [("collect", "maps too", "old-subway-maps", False)])
+        second_page = self.client.post(url, {"drop_date": DROP.isoformat(), "action": "recompute"}, follow=True)
+
+        stale = self.publish(first_page)  # the old tab still says "Publish these 1 pair"
+        self.assertContains(stale, "The preview changed while this page was open, so nothing was published")
+        self.assertContains(stale, "Publish these 2 pairs")
+        missing = self.client.post(url, {"drop_date": DROP.isoformat(), "action": "publish"}, follow=True)
+        self.assertContains(missing, "nothing was published")
+        self.assertEqual(Match.objects.published().count(), 0)
+        self.assertEqual(DropRun.objects.get().status, "pending")
+
+        self.assertContains(self.publish(second_page), "Published 2 pairs for")
+        self.assertEqual(Match.objects.published().count(), 2)
+
     def test_preview_lists_who_has_no_match_and_what_is_untagged(self):
         self.student("alone", [("niche_topic", "kites", "kites", False)])
         waiting = self.student("waiting", [])
@@ -719,8 +778,7 @@ class OrganizerPageTests(PipelineMixin, TestCase):
         self.assertContains(response, diagnostics.REASONS["not_tagged"])
         self.assertContains(response, "1 pair would get the generic hint")
         # Once published, the page goes back to the plain list of names.
-        response = self.client.post(reverse("staff-drops"), {"drop_date": DROP.isoformat(), "action": "publish"},
-                                    follow=True)
+        response = self.publish(response)
         self.assertNotContains(response, diagnostics.REASONS["no_overlap"])
         self.assertContains(response, "Alone, Waiting")
 
