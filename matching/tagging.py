@@ -84,7 +84,7 @@ SENSITIVE_WORDS = re.compile(
     r"\b(religio\w*|church|christian\w*|catholic\w*|islam\w*|muslim\w*|judaism|jewish|hindu\w*|"
     r"buddhis\w*|atheis\w*|bible|quran|politic\w*|democrat\w*|republican\w*|election\w*|"
     r"abortion|diagnos\w*|disease\w*|illness\w*|cancer|diabet\w*|depress\w*|anxiety|therapy|"
-    r"medication\w*|disorder\w*|sexuality|immigration|visa status|salary|debt)\b"
+    r"medication\w*|disorder\w*|sexual\w*|immigration|visa status|financ\w*|salary|income|debt)\b"
 )
 
 

@@ -66,6 +66,59 @@ Only staff accounts can open `/staff/drops/` or run matching
 (`matching/views.py:staff_only`). Students get a 403. The seed command
 creates the organizer account from `ORGANIZER_PASSWORD`.
 
+### 4. Static demo data with a longer tail
+
+`matching/demo_catalog.py` contains pre-written tags, hints, activities and
+answer phrasings. `matching.demo.seed_demo()` uses these values directly; seed
+never calls the model. The catalog now covers familiar interests as well as
+narrower activities, and common interests have several distinct phrasings.
+Generated profiles and signup choices are deterministic, so repeated seeding
+does not create new sample people or change the upcoming pool.
+
+The fixed-seed profile plan has 200 fictional students and 557 answers. It uses
+63 catalog interests; 14 are held by three or fewer students, and 164 answer
+texts are distinct. `DemoCatalogTests` guards a minimum long-tail and wording
+variety without making network calls. This remains a demo fixture, not a model
+of real student behavior: with 75% synthetic signup, nearly everyone still
+finds a match. Do not use that rate to predict pilot coverage.
+
+The demo community is created once. Updating the catalog does not rewrite
+existing `sw-demo-*` profiles on staging; do not delete staging data to force a
+refresh. Use a fresh local or disposable database to inspect the new sample
+profiles.
+
+### 5. Deployment configuration and PostgreSQL verification
+
+Render staging and production need `OPENROUTER_API_KEY` and
+`ORGANIZER_PASSWORD`; `DEMO_PASSWORD` is optional and enables the four named
+demo logins. Configure secret values in each Render service's environment
+settings, never in Git, this document, logs or grader notes. `DATABASE_URL`
+must point to PostgreSQL in each deployed service. The seed command still
+requires `GRADER_PASSWORD` for the separate unprivileged grader login. Include
+the organizer username (`organizer`) in the course grader notes, not a
+password.
+
+After #14, #15 and #16 are deployed to staging, verify the live PostgreSQL
+workflow:
+
+1. Confirm the deployment migrated the database and `seed` completed. Run
+   `seed` a second time and check that it did not create duplicate demo
+   accounts, students, answers or tags.
+2. Sign in as `organizer`, open `/staff/drops/`, and run the upcoming drop.
+   Check the match count and that `demo-alex` and `demo-sam` can view their
+   hint if the existing staging fixture includes their pair. `demo-robin`
+   should have no match because all of Robin's answers are private.
+3. Repeat the same drop and verify the existing result is returned without
+   creating a second run or duplicate matches. Check PostgreSQL behavior with
+   concurrent run requests as well; SQLite does not exercise the row-lock
+   guarantee.
+4. If `DEMO_PASSWORD` is configured, verify the named demo accounts can sign
+   in. Confirm model-backed tagging and hints only after the API key is set;
+   this makes real provider requests and can incur usage charges.
+
+These are deployment checks, not claims that staging has passed. A successful
+SQLite test run does not replace them.
+
 ## Testing strategy (Part 1)
 
 | Level | What | Where |
@@ -73,7 +126,8 @@ creates the organizer account from `ORGANIZER_PASSWORD`.
 | Unit, no database | Scoring rules, pairing, hint leak check, tag validation, eval harness, LLM client errors | `matching/tests.py` (`SimpleTestCase` classes) |
 | Database | Tag storage and re-tagging after edits, privacy policies, the full drop run, idempotent and interrupted runs, history exclusions | `matching/tests.py`, `accounts/test_questionnaire_backend.py` |
 | Request | Organizer permission, running a drop from the page, the dashboard card never containing the interest, the questionnaire page saving through real storage | same files |
-| Seed | Running `seed` twice creates nothing new; the two demo accounts are matched | `SeedAndExportTests` |
+| Seed | Running `seed` twice creates nothing new; demo catalog has long-tail interests and varied answer wording; the named demo accounts are matched | `DemoCatalogTests`, `SeedAndExportTests` |
+| Staging smoke test | PostgreSQL migrations, repeated seed and drop, organizer/demo login, real provider configuration and concurrent run behavior | Manual verification after deployment; not covered by SQLite tests |
 
 **Mocked:** every model call. Tests pass a fake `complete` function or patch
 `matching.llm.complete_json` / `requests.post`, and force the API key empty or

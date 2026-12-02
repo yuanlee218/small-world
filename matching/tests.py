@@ -5,6 +5,8 @@ OPENROUTER_API_KEY is forced empty or fake so a real request cannot happen.
 """
 
 import os
+import random
+from collections import Counter
 from datetime import date
 from io import StringIO
 from unittest.mock import patch
@@ -15,9 +17,11 @@ from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from accounts.models import LEGACY_POLICY, V2_POLICY, KnownClassmate, ProfileAnswer, StudentProfile
+from accounts.questionnaire import question_bank
 from drops.models import WeeklyOptIn
 
 from . import engine, hints, llm, tagging
+from .demo import COMMUNITY_SIZE, _plan_community
 from .demo_catalog import CATALOG, FILM_CAMERA_REPAIR
 from .engine import Participant, Weights, rarity, score_pair
 from .evaluation import load_cases, run_eval
@@ -142,6 +146,18 @@ class PoolMatchingTests(SimpleTestCase):
         self.assertEqual(first, second)
 
 
+class DemoCatalogTests(SimpleTestCase):
+    def test_seeded_profiles_have_long_tail_interests_and_varied_wording(self):
+        keys = {key for key, _, _ in question_bank()}
+        people = _plan_community(random.Random(656), keys)
+        self.assertEqual(len(people), COMMUNITY_SIZE)
+        tag_holders = Counter(slug for person in people for _, _, _, slug in person["answers"])
+        answer_texts = [text for person in people for _, text, _, _ in person["answers"]]
+
+        self.assertGreaterEqual(sum(count <= 3 for count in tag_holders.values()), 10)
+        self.assertGreaterEqual(len(set(answer_texts)) / len(answer_texts), 0.25)
+
+
 def fake_model(answers_to_tags):
     """A stand-in for the LLM: returns preset tags per question key."""
     def complete(system, user, schema_name, schema, **kwargs):
@@ -196,6 +212,16 @@ class ExtractTagsTests(SimpleTestCase):
         )
         self.assertEqual([t["slug"] for t in out["weekend"]], ["tennis", "chess", "go"])
         self.assertNotIn("not-asked", out)
+
+    def test_sensitive_phrase_variants_are_dropped(self):
+        out = tagging.extract_tags(
+            [{"question_key": "niche_topic", "text": "x"}], [],
+            complete=lambda *a, **k: {"answers": [{"question_key": "niche_topic", "tags": [
+                tag("sexual orientation", "sexual orientation"),
+                tag("financial situation", "financial situation"),
+            ]}]},
+        )
+        self.assertEqual(out["niche_topic"], [])
 
     def test_wrong_shape_is_an_error(self):
         with self.assertRaises(llm.LLMError):
@@ -473,6 +499,16 @@ class SeedAndExportTests(TestCase):
         self.assertIn(frozenset(("demo-alex", "demo-sam")), pairs)
         robin = User.objects.get(username="demo-robin")
         self.assertEqual(current_match_state(robin), ("no_match", None))  # every answer is private
+
+        next_drop = date(2026, 12, 9)
+        with patch.dict(os.environ, env), patch("matching.demo.upcoming_drop") as clock:
+            clock.return_value.date.return_value = next_drop
+            call_command("seed", stdout=StringIO())
+        self.assertEqual(
+            set(WeeklyOptIn.objects.filter(drop_date=next_drop, student__username__startswith="demo-")
+                .values_list("student__username", flat=True)),
+            {"demo-alex", "demo-sam", "demo-jamie", "demo-robin"},
+        )
 
         out = StringIO()
         with patch("sys.stdout", out):

@@ -152,6 +152,7 @@ def _create_named_accounts(tags, prompts, password, drop_date):
         elif created and not password:
             user.set_unusable_password()
             user.save(update_fields=["password"])
+        WeeklyOptIn.objects.get_or_create(drop_date=drop_date, student=user)
         if not created:
             continue  # never overwrite what someone did with a demo account
         StudentProfile.objects.create(
@@ -160,7 +161,6 @@ def _create_named_accounts(tags, prompts, password, drop_date):
         )
         _store_answers(user, answers, tags, prompts)
         KnownClassmate.objects.bulk_create(KnownClassmate(user=user, email=email) for email in known)
-        WeeklyOptIn.objects.get_or_create(drop_date=drop_date, student=user)
 
 
 def seed_demo(password=""):
