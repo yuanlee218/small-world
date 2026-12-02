@@ -32,7 +32,7 @@
   --surface: #f0ece3;
   --paper: #e3ddd1;
   --ink: #11110f;
-  --muted: #65635d;
+  --muted: #5c5a54;
   --line: #11110f29;
   --primary: #11110f;
   --primary-end: #11110f;
@@ -387,7 +387,8 @@ input:focus {
 }
 input::placeholder,
 textarea::placeholder {
-  color: #a9a59d;
+  opacity: 1;
+  color: var(--muted);
 }
 .help {
   font-size: 12px;
@@ -1003,7 +1004,8 @@ textarea {
 }
 input::placeholder,
 textarea::placeholder {
-  color: #a9a59d;
+  opacity: 1;
+  color: var(--muted);
 }
 .privacy-row {
   background: none;
@@ -1508,5 +1510,15 @@ textarea::placeholder {
   }
   .questionnaire-grid .card-header {
     flex-wrap: wrap;
+  }
+}
+@media (max-width: 720px) {
+  .topbar .actions {
+    gap: 8px;
+  }
+  .topbar .actions .button {
+    flex: none;
+    padding: 10px 12px;
+    white-space: nowrap;
   }
 }

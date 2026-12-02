@@ -122,3 +122,11 @@ After deploying, sign in, sign out, and use a private window for the A/B page. R
 See [The Index adaptation and backend handoff](docs/mgt656/design/the-index.md) for visual-reference estimates, local setup and match-card integration. With `DJANGO_DEBUG=1`, authenticated developers can inspect all eight match states at `/dev/ui/`. Real profile and opt-in actions remain at `/dashboard` and `/weekly-drop/`.
 
 The multi-question frontend and school-based profile handoff are documented in [Questionnaire v2](docs/mgt656/contracts/questionnaire-v2/README.md). With DEBUG enabled, `/dev/questionnaire/` is a validation-only preview; real storage must be supplied by the backend adapter before enabling `/questionnaire/`.
+
+## Public registration
+
+`/signup/` lets a visitor create a normal account with a display name, any valid email address and a password. The normalized email is used as the unique Django username (maximum 150 characters); passwords use Django's creation form, validators and password hashing. Registration signs the user in and opens the questionnaire, or the legacy dashboard when that backend is disabled. Existing seeded username logins still work at `/login`; new accounts log in with their email, case-insensitively.
+
+No database migration or extra deployment secret is required. This is immediate registration: email ownership verification and password-reset email delivery are not added. This change does not broaden the Yale school list or known-classmate-email questionnaire rules. No public signup can set staff or superuser status. The unique username constraint also handles simultaneous same-email signups; duplicate existing account emails are rejected by form validation.
+
+Local validation: full Django suite 93 tests (92 passed; one PostgreSQL-only test skipped with SQLite), plus browser signup using a fictional non-school email, automatic questionnaire redirect, logout, email login, and 390px mobile layout. Merge the registration PR and deploy staging before claiming the public URL supports signup.
