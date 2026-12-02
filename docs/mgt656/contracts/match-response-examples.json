@@ -1,0 +1,267 @@
+[
+  {
+    "scenario": "new_match",
+    "alex_view": {
+      "drop_date": "2026-12-02",
+      "enrolled": true,
+      "matching_status": "complete",
+      "match": {
+        "id": "match-demo-001",
+        "state": "matched",
+        "partner": {
+          "display_name": "Sam Rivera"
+        },
+        "hint": "You both enjoy bringing something from the past back to life.",
+        "my_decision": "pending",
+        "partner_decision": "pending",
+        "my_meeting_confirmed": false,
+        "partner_meeting_confirmed": false,
+        "allowed_actions": [
+          "accept",
+          "skip"
+        ],
+        "action_url": "/api/v1/matches/match-demo-001/actions/"
+      }
+    },
+    "sam_view": {
+      "drop_date": "2026-12-02",
+      "enrolled": true,
+      "matching_status": "complete",
+      "match": {
+        "id": "match-demo-001",
+        "state": "matched",
+        "partner": {
+          "display_name": "Alex Chen"
+        },
+        "hint": "You both enjoy bringing something from the past back to life.",
+        "my_decision": "pending",
+        "partner_decision": "pending",
+        "my_meeting_confirmed": false,
+        "partner_meeting_confirmed": false,
+        "allowed_actions": [
+          "accept",
+          "skip"
+        ],
+        "action_url": "/api/v1/matches/match-demo-001/actions/"
+      }
+    }
+  },
+  {
+    "scenario": "alex_accepts",
+    "alex_view": {
+      "drop_date": "2026-12-02",
+      "enrolled": true,
+      "matching_status": "complete",
+      "match": {
+        "id": "match-demo-001",
+        "state": "intent_waiting",
+        "partner": {
+          "display_name": "Sam Rivera"
+        },
+        "hint": "You both enjoy bringing something from the past back to life.",
+        "my_decision": "accepted",
+        "partner_decision": "pending",
+        "my_meeting_confirmed": false,
+        "partner_meeting_confirmed": false,
+        "allowed_actions": [],
+        "action_url": "/api/v1/matches/match-demo-001/actions/"
+      }
+    },
+    "sam_view": {
+      "drop_date": "2026-12-02",
+      "enrolled": true,
+      "matching_status": "complete",
+      "match": {
+        "id": "match-demo-001",
+        "state": "matched",
+        "partner": {
+          "display_name": "Alex Chen"
+        },
+        "hint": "You both enjoy bringing something from the past back to life.",
+        "my_decision": "pending",
+        "partner_decision": "accepted",
+        "my_meeting_confirmed": false,
+        "partner_meeting_confirmed": false,
+        "allowed_actions": [
+          "accept",
+          "skip"
+        ],
+        "action_url": "/api/v1/matches/match-demo-001/actions/"
+      }
+    }
+  },
+  {
+    "scenario": "both_accept",
+    "alex_view": {
+      "drop_date": "2026-12-02",
+      "enrolled": true,
+      "matching_status": "complete",
+      "match": {
+        "id": "match-demo-001",
+        "state": "mutual",
+        "partner": {
+          "display_name": "Sam Rivera"
+        },
+        "hint": "You both enjoy bringing something from the past back to life.",
+        "my_decision": "accepted",
+        "partner_decision": "accepted",
+        "my_meeting_confirmed": false,
+        "partner_meeting_confirmed": false,
+        "allowed_actions": [
+          "confirm_meeting"
+        ],
+        "action_url": "/api/v1/matches/match-demo-001/actions/"
+      }
+    },
+    "sam_view": {
+      "drop_date": "2026-12-02",
+      "enrolled": true,
+      "matching_status": "complete",
+      "match": {
+        "id": "match-demo-001",
+        "state": "mutual",
+        "partner": {
+          "display_name": "Alex Chen"
+        },
+        "hint": "You both enjoy bringing something from the past back to life.",
+        "my_decision": "accepted",
+        "partner_decision": "accepted",
+        "my_meeting_confirmed": false,
+        "partner_meeting_confirmed": false,
+        "allowed_actions": [
+          "confirm_meeting"
+        ],
+        "action_url": "/api/v1/matches/match-demo-001/actions/"
+      }
+    }
+  },
+  {
+    "scenario": "alex_confirms_meeting",
+    "alex_view": {
+      "drop_date": "2026-12-02",
+      "enrolled": true,
+      "matching_status": "complete",
+      "match": {
+        "id": "match-demo-001",
+        "state": "meeting_waiting",
+        "partner": {
+          "display_name": "Sam Rivera"
+        },
+        "hint": "You both enjoy bringing something from the past back to life.",
+        "my_decision": "accepted",
+        "partner_decision": "accepted",
+        "my_meeting_confirmed": true,
+        "partner_meeting_confirmed": false,
+        "allowed_actions": [],
+        "action_url": "/api/v1/matches/match-demo-001/actions/"
+      }
+    },
+    "sam_view": {
+      "drop_date": "2026-12-02",
+      "enrolled": true,
+      "matching_status": "complete",
+      "match": {
+        "id": "match-demo-001",
+        "state": "mutual",
+        "partner": {
+          "display_name": "Alex Chen"
+        },
+        "hint": "You both enjoy bringing something from the past back to life.",
+        "my_decision": "accepted",
+        "partner_decision": "accepted",
+        "my_meeting_confirmed": false,
+        "partner_meeting_confirmed": true,
+        "allowed_actions": [
+          "confirm_meeting"
+        ],
+        "action_url": "/api/v1/matches/match-demo-001/actions/"
+      }
+    }
+  },
+  {
+    "scenario": "both_confirm_meeting",
+    "alex_view": {
+      "drop_date": "2026-12-02",
+      "enrolled": true,
+      "matching_status": "complete",
+      "match": {
+        "id": "match-demo-001",
+        "state": "revealed",
+        "partner": {
+          "display_name": "Sam Rivera"
+        },
+        "hint": "You both enjoy bringing something from the past back to life.",
+        "my_decision": "accepted",
+        "partner_decision": "accepted",
+        "my_meeting_confirmed": true,
+        "partner_meeting_confirmed": true,
+        "allowed_actions": [],
+        "action_url": "/api/v1/matches/match-demo-001/actions/",
+        "shared_interest": "Repairing vintage film cameras"
+      }
+    },
+    "sam_view": {
+      "drop_date": "2026-12-02",
+      "enrolled": true,
+      "matching_status": "complete",
+      "match": {
+        "id": "match-demo-001",
+        "state": "revealed",
+        "partner": {
+          "display_name": "Alex Chen"
+        },
+        "hint": "You both enjoy bringing something from the past back to life.",
+        "my_decision": "accepted",
+        "partner_decision": "accepted",
+        "my_meeting_confirmed": true,
+        "partner_meeting_confirmed": true,
+        "allowed_actions": [],
+        "action_url": "/api/v1/matches/match-demo-001/actions/",
+        "shared_interest": "Repairing vintage film cameras"
+      }
+    }
+  },
+  {
+    "scenario": "not_joined",
+    "response": {
+      "drop_date": "2026-12-02",
+      "enrolled": false,
+      "matching_status": "not_enrolled",
+      "match": null,
+      "state": null
+    }
+  },
+  {
+    "scenario": "waiting",
+    "response": {
+      "drop_date": "2026-12-02",
+      "enrolled": true,
+      "matching_status": "pending",
+      "match": null,
+      "state": "waiting"
+    }
+  },
+  {
+    "scenario": "no_match",
+    "response": {
+      "drop_date": "2026-12-02",
+      "enrolled": true,
+      "matching_status": "complete",
+      "match": null,
+      "state": "no_match"
+    }
+  },
+  {
+    "scenario": "sam_skips_while_alex_waits",
+    "both_view": {
+      "drop_date": "2026-12-02",
+      "enrolled": true,
+      "matching_status": "complete",
+      "match": {
+        "id": "match-demo-001",
+        "state": "skipped",
+        "allowed_actions": []
+      }
+    }
+  }
+]

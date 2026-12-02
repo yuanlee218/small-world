@@ -12,6 +12,7 @@ class ProfileAnswerForm(forms.ModelForm):
                 "rows": 4,
                 "maxlength": 500,
                 "placeholder": "For example, collecting unusual maps",
+                "aria-describedby": "answer-help answer-errors",
             }),
         }
         labels = {

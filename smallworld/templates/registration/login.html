@@ -1,10 +1,28 @@
 {% extends "base.html" %}
+{% block title %}
+  Log in · Small World
+{% endblock %}
 {% block content %}
-<h1>Log in</h1>
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <input type="hidden" name="next" value="{{ next }}">
-  <button type="submit">Log in</button>
-</form>
+  <div class="auth">
+    <section class="card">
+      <div class="card-body">
+        <p class="eyebrow">Good to see you</p>
+        <h1>Welcome to Small World</h1>
+        <p class="lede">Your next connection starts here.</p>
+        <form method="post">
+          {% csrf_token %}
+          {{ form.non_field_errors }}
+          {% for field in form %}
+            <div class="field">
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>
+          {% endfor %}
+          <input type="hidden" name="next" value="{{ next }}">
+          <button class="full-width" type="submit">Log in</button>
+        </form>
+      </div>
+      <div class="card-footer">
+        <p class="small">Use your class account to continue.</p>
+      </div>
+    </section>
+  </div>
 {% endblock %}

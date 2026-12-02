@@ -1,6 +1,7 @@
 from datetime import datetime, time, timedelta
 
 from django.contrib.auth.decorators import login_required
+from django.contrib import messages
 from django.http import HttpResponseBadRequest
 from django.shortcuts import redirect, render
 from django.utils import timezone
@@ -32,9 +33,11 @@ def weekly_drop(request):
             closed = True
         elif request.POST.get("action") == "join":
             WeeklyOptIn.objects.get_or_create(**registration)
+            messages.success(request, "You’re signed up for this drop.")
             return redirect("weekly-drop")
         elif request.POST.get("action") == "withdraw":
             WeeklyOptIn.objects.filter(**registration).delete()
+            messages.success(request, "You’ve withdrawn from this drop.")
             return redirect("weekly-drop")
         else:
             return HttpResponseBadRequest("Unknown registration action.")
