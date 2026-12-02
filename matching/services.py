@@ -1,7 +1,10 @@
 """Run one weekly drop: read the pool from the database, match it, publish.
 
-Safe to call again for the same week. A finished run is never recomputed, and
-a run interrupted before publishing keeps the pairs it already chose.
+Choosing the pairs (prepare_drop) and showing them to students (publish_drop)
+are separate steps, so an organizer can look at a preview first. `run_drop`
+does both. All of it is safe to call again for the same week: a published
+drop is never recomputed, and pairs chosen earlier are kept until they are
+published or deliberately discarded.
 """
 
 import logging
@@ -122,9 +125,14 @@ def build_pool(drop_date):
     return participants, tag_counts, community, theme_counts, len(pool_ids), frozenset(broad)
 
 
-def run_drop(drop_date, triggered_by=None, use_llm=True):
-    """Match everyone opted in to `drop_date` and publish. Returns the DropRun."""
-    deadline = time.monotonic() + LLM_BUDGET_SECONDS if use_llm else time.monotonic() - 1
+def prepare_drop(drop_date, triggered_by=None, use_llm=True, deadline=None):
+    """Choose the pairs for `drop_date` and write their hints, without publishing.
+
+    Students see nothing until publish_drop runs. Safe to repeat: pairs that
+    were already chosen are kept, and a published drop is returned untouched.
+    """
+    if deadline is None:
+        deadline = time.monotonic() + LLM_BUDGET_SECONDS if use_llm else time.monotonic() - 1
 
     run, _ = DropRun.objects.get_or_create(
         drop_date=drop_date,
@@ -141,7 +149,7 @@ def run_drop(drop_date, triggered_by=None, use_llm=True):
         )
         tagging.tag_pending(pool_users, deadline=deadline)
 
-    # 2. Choose pairs once. A retry reuses what an interrupted run already chose.
+    # 2. Choose pairs once. A retry reuses what an earlier attempt already chose.
     with transaction.atomic():
         run = DropRun.objects.select_for_update().get(pk=run.pk)
         if run.status == DropRun.COMPLETE:
@@ -170,9 +178,19 @@ def run_drop(drop_date, triggered_by=None, use_llm=True):
             run.pool_size, run.eligible_count, run.pair_count = pool_size, len(participants), len(pairs)
             run.save(update_fields=["pool_size", "eligible_count", "pair_count"])
 
-    # 3. Write hints outside the transaction, then publish everything at once.
+    # 3. Write hints outside the transaction. They are stored on the tags.
     matches = list(run.matches.select_related("shared_tag"))
     hints.ensure_hints({m.shared_tag for m in matches if m.shared_tag_id}, deadline=deadline)
+    return run
+
+
+def publish_drop(run, deadline=None):
+    """Make the chosen pairs of `run` visible to students, all at once.
+
+    Safe to repeat: a published drop is returned untouched.
+    """
+    if deadline is None:
+        deadline = time.monotonic() + LLM_BUDGET_SECONDS
     with transaction.atomic():
         run = DropRun.objects.select_for_update().get(pk=run.pk)
         if run.status == DropRun.COMPLETE:
@@ -191,8 +209,29 @@ def run_drop(drop_date, triggered_by=None, use_llm=True):
         run.status, run.completed_at = DropRun.COMPLETE, now
         run.save(update_fields=["status", "completed_at"])
     logger.info("Drop %s published: %s pairs from %s eligible of %s opted in",
-                drop_date, run.pair_count, run.eligible_count, run.pool_size)
+                run.drop_date, run.pair_count, run.eligible_count, run.pool_size)
     return run
+
+
+def discard_preview(drop_date):
+    """Throw away the unpublished pairs of a drop so they are chosen afresh.
+
+    Returns True if there was something to discard. A published drop is never
+    touched.
+    """
+    with transaction.atomic():
+        run = DropRun.objects.select_for_update().filter(drop_date=drop_date).first()
+        if run is None or run.status == DropRun.COMPLETE:
+            return False
+        run.delete()  # takes its unpublished matches with it
+        return True
+
+
+def run_drop(drop_date, triggered_by=None, use_llm=True):
+    """Match everyone opted in to `drop_date` and publish in one go. Returns the DropRun."""
+    deadline = time.monotonic() + LLM_BUDGET_SECONDS if use_llm else time.monotonic() - 1
+    run = prepare_drop(drop_date, triggered_by=triggered_by, use_llm=use_llm, deadline=deadline)
+    return publish_drop(run, deadline=deadline)
 
 
 def current_match_state(user):

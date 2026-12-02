@@ -6,15 +6,37 @@
     <div>
       <p class="eyebrow">Organizer only · never shown to students</p>
       <h1>Drop of <em>{{ run.drop_date|date:"F j" }}</em></h1>
-      <p class="lede">{{ run.pair_count }} pairs from {{ run.eligible_count }} eligible of {{ run.pool_size }} signed up · {{ run.status }} · {{ run.algorithm_version }}</p>
+      <p class="lede">{{ run.pair_count }} pair{{ run.pair_count|pluralize }} from {{ run.eligible_count }} eligible of {{ run.pool_size }} signed up · {% if is_preview %}preview, not published{% else %}published{% endif %} · {{ run.algorithm_version }}</p>
     </div>
   </div>
+  {% if is_preview %}
+    <div class="notice">
+      <strong>This is a preview. Nothing is published yet.</strong> Students still see that their match is on its way. Check the pairs below, then publish. A published drop cannot be changed.
+      {% if signed_up_now != run.pool_size %}<br>The sign-up list changed since this preview was made ({{ run.pool_size }} then, {{ signed_up_now }} now). Recompute before publishing.{% endif %}
+      {% if pending_answers %}<br>{{ pending_answers }} answer{{ pending_answers|pluralize }} from {{ pending_people }} {{ pending_people|pluralize:"person,people" }} could not be tagged and {{ pending_answers|pluralize:"is,are" }} left out. Recompute to try again.{% endif %}
+      {% if generic_hints %}<br>{{ generic_hints }} pair{{ generic_hints|pluralize }} would get the generic hint. Recompute to ask the model again.{% endif %}
+    </div>
+    <div class="actions" style="margin:16px 0 24px">
+      <form method="post" action="{% url 'staff-drops' %}">
+        {% csrf_token %}
+        <input type="hidden" name="drop_date" value="{{ run.drop_date|date:'Y-m-d' }}">
+        <input type="hidden" name="action" value="publish">
+        <button type="submit">Publish {% if run.pair_count %}these {{ run.pair_count }} pair{{ run.pair_count|pluralize }}{% else %}with no pairs{% endif %}</button>
+      </form>
+      <form method="post" action="{% url 'staff-drops' %}">
+        {% csrf_token %}
+        <input type="hidden" name="drop_date" value="{{ run.drop_date|date:'Y-m-d' }}">
+        <input type="hidden" name="action" value="recompute">
+        <button type="submit" class="secondary">Recompute</button>
+      </form>
+    </div>
+  {% endif %}
   <section class="card">
     <div class="card-header"><h2>Pairs, strongest first</h2></div>
     <div class="card-body" style="overflow-x:auto">
       {% if rows %}
         <table style="width:100%;border-collapse:collapse;text-align:left;font-size:14px">
-          <thead><tr><th>Pair</th><th>Shared interest</th><th>Score</th><th>Why</th><th>Hint shown</th></tr></thead>
+          <thead><tr><th>Pair</th><th>Shared interest</th><th>Score</th><th>Why</th><th>{% if is_preview %}Hint they will see{% else %}Hint shown{% endif %}</th></tr></thead>
           <tbody>
             {% for row in rows %}
               <tr style="border-top:1px solid #11110f29;vertical-align:top">
@@ -35,7 +57,21 @@
   </section>
   <section class="card" style="margin-top:24px">
     <div class="card-header"><h2>No match this week</h2><span class="badge">{{ unmatched|length }}</span></div>
-    <div class="card-body"><p>{{ unmatched|join:", "|default:"Everyone who signed up was paired." }}</p>
+    <div class="card-body">
+      {% if is_preview and reasons %}
+        <table style="width:100%;border-collapse:collapse;text-align:left;font-size:14px">
+          <thead><tr><th>Student</th><th>Why there is no match</th></tr></thead>
+          <tbody>
+            {% for row in reasons %}
+              <tr style="border-top:1px solid #11110f29;vertical-align:top">
+                <td style="padding:8px 8px 8px 0">{{ row.name }}</td><td style="padding:8px">{{ row.text }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p>{{ unmatched|join:", "|default:"Everyone who signed up was paired." }}</p>
+      {% endif %}
       <p class="help">They are favored in the next drop they join.</p></div>
   </section>
 {% endblock %}

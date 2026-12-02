@@ -63,9 +63,10 @@ because private answers are tagged too.
   no stored hint. Without the give-away words, 12 and 9 of 20 hints passed the
   leak check and the rest fell back to the neutral line; with them, all 20
   passed in both sets. Single runs, so a snapshot.
-- **See it working:** sign in as the organizer, open `/staff/drops/`, and run
-  this week's matching. The detail page lists each pair, the shared interest,
-  the score parts and the hint. Sign in as `demo-alex` to see the match card
+- **See it working:** sign in as the organizer, open `/staff/drops/`, preview
+  this week's matching, then publish it. The preview lists each pair, the
+  shared interest, the score parts and the hint, and for everyone without a
+  match the reason why. Students see nothing until the drop is published. Sign in as `demo-alex` to see the match card
   with the hint and without the interest. To see tagging, configure
   `OPENROUTER_API_KEY`, save a new answer at `/questionnaire/`, then inspect
   its tags on the organizer drop page.
@@ -102,6 +103,15 @@ keep their tag.
 Only staff accounts can open `/staff/drops/` or run matching
 (`matching/views.py:staff_only`). Students get a 403. The seed command
 creates the organizer account from `ORGANIZER_PASSWORD`.
+
+Matching is two steps for the organizer. A preview chooses the pairs and
+writes the hints without publishing (`prepare_drop` in `matching/services.py`).
+It shows how many answers are still untagged, which pairs would get the
+generic hint, and why each person without a match has none
+(`matching/diagnostics.py`): no usable answer, answers not tagged yet, only
+private interests, nobody sharing an interest, only excluded classmates, or a
+better fit elsewhere. The organizer can recompute, then publish
+(`publish_drop`). A published drop is never changed.
 
 - **Implementation and PR:** `matching/views.py`,
   `accounts/management/commands/seed.py`, and `matching/tests.py`, delivered

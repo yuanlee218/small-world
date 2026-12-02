@@ -176,17 +176,22 @@ def current_vocabulary():
     return [{"slug": tag.slug, "label": tag.label} for tag in tags]
 
 
-def answers_needing_tags(user):
+def pending_answers(user_ids):
+    """Answers of these users that are new or were edited since they were tagged."""
     keys = [key for key, _, _ in question_bank()]
     answers = (
         ProfileAnswer.objects.eligible_for_tagging()
-        .filter(user=user, question_key__in=keys)
+        .filter(user_id__in=user_ids, question_key__in=keys)
         .select_related("tagging")
     )
     return [
         answer for answer in answers
         if answer.answer.strip() and not (hasattr(answer, "tagging") and answer.tagging.is_current())
     ]
+
+
+def answers_needing_tags(user):
+    return pending_answers([user.pk])
 
 
 def tag_user(user, complete=None):

@@ -22,13 +22,13 @@ from accounts.models import LEGACY_POLICY, V2_POLICY, KnownClassmate, ProfileAns
 from accounts.questionnaire import question_bank
 from drops.models import WeeklyOptIn
 
-from . import engine, hints, llm, tagging
+from . import diagnostics, engine, hints, llm, tagging
 from .demo import COMMUNITY_SIZE, _plan_community
 from .demo_catalog import CATALOG, FILM_CAMERA_REPAIR
 from .engine import Participant, Weights, rarity, score_pair
 from .evaluation import load_cases, load_hint_labels, run_eval, run_hint_eval
 from .models import AnswerTag, AnswerTagging, DropRun, Match, Tag, text_hash
-from .services import build_pool, current_match_state, run_drop
+from .services import build_pool, current_match_state, discard_preview, prepare_drop, publish_drop, run_drop
 
 DROP = date(2026, 12, 2)
 User = get_user_model()
@@ -540,6 +540,25 @@ class RunDropTests(PipelineMixin, TestCase):
         self.assertEqual(Match.objects.get().public_id, unpublished.public_id)
         self.assertIsNotNone(Match.objects.get().published_at)
 
+    def test_a_prepared_drop_is_invisible_until_published_and_can_be_discarded(self):
+        run = prepare_drop(DROP, use_llm=False)
+        self.assertEqual((run.status, run.pair_count), ("pending", 1))
+        self.assertEqual(current_match_state(self.alex), ("waiting", None))
+        chosen = run.matches.get().public_id
+        self.assertEqual(prepare_drop(DROP, use_llm=False).matches.get().public_id, chosen)
+
+        self.assertTrue(discard_preview(DROP))
+        self.assertFalse(DropRun.objects.exists() or Match.objects.exists())
+        self.assertFalse(discard_preview(DROP))
+
+        published = publish_drop(prepare_drop(DROP, use_llm=False))
+        self.assertEqual(published.status, "complete")
+        self.assertEqual(current_match_state(self.alex)[0], "matched")
+        self.assertTrue(Match.objects.get().hint)
+        self.assertFalse(discard_preview(DROP))  # a published drop is never touched
+        self.assertEqual(publish_drop(published).completed_at, published.completed_at)
+        self.assertEqual(Match.objects.count(), 1)
+
     def test_not_opted_in_private_only_and_known_classmates_are_never_paired(self):
         WeeklyOptIn.objects.filter(student=self.sam).delete()
         self.assertEqual(run_drop(DROP).pair_count, 0)  # robin's only tag is private
@@ -628,21 +647,117 @@ class OrganizerPageTests(PipelineMixin, TestCase):
         self.assertEqual(self.client.post(reverse("staff-drops"), {"drop_date": DROP.isoformat()}).status_code, 403)
         self.assertFalse(DropRun.objects.exists())
 
-    def test_staff_runs_matching_once_and_sees_the_pairs(self):
+    def test_staff_previews_then_publishes(self):
+        Tag.objects.filter(slug="film-camera-repair").update(is_broad=True)
+        alex = User.objects.get(username="alex")
         self.client.force_login(self.staff)
-        self.assertContains(self.client.get(reverse("staff-drops")), "Run this week’s matching now")
+        self.assertContains(self.client.get(reverse("staff-drops")), "Preview this week’s matching")
+
         response = self.client.post(reverse("staff-drops"), {"drop_date": DROP.isoformat()}, follow=True)
-        self.assertContains(response, "Matched 1 pairs")
+        self.assertContains(response, "Preview ready: 1 pair for")
+        self.assertContains(response, "This is a preview. Nothing is published yet.")
+        self.assertContains(response, "Publish these 1 pair")
         self.assertContains(response, "film camera repair")
-        again = self.client.post(reverse("staff-drops"), {"drop_date": DROP.isoformat()}, follow=True)
-        self.assertContains(again, "already matched")
+        self.assertContains(response, "broad interest")
+        self.assertContains(response, hints.FALLBACK_HINT)  # no model here, so the hint they would see
+        self.assertEqual(Match.objects.published().count(), 0)
+        self.assertEqual(current_match_state(alex), ("waiting", None))
+        self.assertContains(self.client.get(reverse("staff-drops")), "Open the preview")
+
+        response = self.client.post(reverse("staff-drops"), {"drop_date": DROP.isoformat(), "action": "publish"},
+                                    follow=True)
+        self.assertContains(response, "Published 1 pair for")
+        self.assertNotContains(response, "This is a preview")
+        self.assertEqual(current_match_state(alex)[0], "matched")
+
+        for action in ("preview", "recompute", "publish"):
+            again = self.client.post(reverse("staff-drops"), {"drop_date": DROP.isoformat(), "action": action},
+                                     follow=True)
+            self.assertContains(again, "already published")
         self.assertEqual(Match.objects.count(), 1)
+        self.assertIsNotNone(Match.objects.get().published_at)
+
+    def test_recompute_chooses_again_and_publish_needs_a_preview(self):
+        self.client.force_login(self.staff)
+        url, detail = reverse("staff-drops"), reverse("staff-drop-detail", kwargs={"drop_date": DROP.isoformat()})
+        response = self.client.post(url, {"drop_date": DROP.isoformat(), "action": "publish"}, follow=True)
+        self.assertContains(response, "Preview the drop first")
+        self.assertFalse(DropRun.objects.exists())
+
+        self.client.post(url, {"drop_date": DROP.isoformat(), "action": "preview"})
+        first = Match.objects.get()
+        # Two more people join. The stored preview stays as it was and says so.
+        self.student("kim", [("niche_topic", "maps", "old-subway-maps", False)])
+        self.student("lee", [("collect", "maps too", "old-subway-maps", False)])
+        self.assertContains(self.client.get(detail), "The sign-up list changed since this preview was made (2 then, 4 now)")
+        self.assertEqual(Match.objects.count(), 1)
+
+        response = self.client.post(url, {"drop_date": DROP.isoformat(), "action": "recompute"}, follow=True)
+        self.assertContains(response, "Preview ready: 2 pairs for")
+        self.assertNotContains(response, "The sign-up list changed")
+        self.assertEqual(Match.objects.count(), 2)
+        self.assertFalse(Match.objects.filter(pk=first.pk).exists())
+        self.assertEqual(Match.objects.published().count(), 0)
+        self.assertEqual(self.client.post(url, {"drop_date": DROP.isoformat(), "action": "delete"}).status_code, 404)
+
+    def test_preview_lists_who_has_no_match_and_what_is_untagged(self):
+        self.student("alone", [("niche_topic", "kites", "kites", False)])
+        waiting = self.student("waiting", [])
+        ProfileAnswer.objects.create(user=waiting, question_key="weekend", answer="something new",
+                                     privacy_policy_version=V2_POLICY)
+        self.client.force_login(self.staff)
+        self.assertContains(self.client.get(reverse("staff-drops")), "1 answer from 1 person is waiting to be tagged")
+        response = self.client.post(reverse("staff-drops"), {"drop_date": DROP.isoformat()}, follow=True)
+        self.assertContains(response, "1 answer from 1 person could not be tagged and is left out")
+        self.assertContains(response, diagnostics.REASONS["no_overlap"])
+        self.assertContains(response, diagnostics.REASONS["not_tagged"])
+        self.assertContains(response, "1 pair would get the generic hint")
+        # Once published, the page goes back to the plain list of names.
+        response = self.client.post(reverse("staff-drops"), {"drop_date": DROP.isoformat(), "action": "publish"},
+                                    follow=True)
+        self.assertNotContains(response, diagnostics.REASONS["no_overlap"])
+        self.assertContains(response, "Alone, Waiting")
 
     def test_bad_or_empty_drop_dates(self):
         self.client.force_login(self.staff)
         self.assertEqual(self.client.post(reverse("staff-drops"), {"drop_date": "nope"}).status_code, 404)
         self.client.post(reverse("staff-drops"), {"drop_date": "2030-01-02"})
         self.assertFalse(DropRun.objects.exists())
+
+
+@override_settings(OPENROUTER_API_KEY="", SMALL_WORLD_TAG_ON_SAVE=False)
+class DiagnosticsTests(PipelineMixin, TestCase):
+    def test_every_reason_for_having_no_match(self):
+        two_tags = [("niche_topic", "maps", "old-subway-maps", False), ("collect", "charts", "sea-charts", False)]
+        self.student("p1", two_tags)
+        self.student("p2", two_tags)
+        self.student("outcompeted", [("niche_topic", "maps", "old-subway-maps", False)])
+        knows = self.student("excluded", [("niche_topic", "tea", "tea", False)])
+        self.student("excluded2", [("niche_topic", "tea", "tea", False)])
+        KnownClassmate.objects.create(user=knows, email="excluded2@yale.edu")
+        self.student("alone", [("niche_topic", "kites", "kites", False)])
+        self.student("hidden", [("collect", "pens", "fountain-pens", True)])
+        self.student("blank", [])
+        pending = self.student("pending", [])
+        ProfileAnswer.objects.create(user=pending, question_key="weekend", answer="something new",
+                                     privacy_policy_version=V2_POLICY)
+        dull = self.student("dull", [])
+        answer = ProfileAnswer.objects.create(user=dull, question_key="weekend", answer="not much",
+                                              privacy_policy_version=V2_POLICY)
+        AnswerTagging.objects.create(answer=answer, text_hash=text_hash("not much"), source="llm")
+
+        run = prepare_drop(DROP, use_llm=False)
+        paired = {user for match in run.matches.all() for user in (match.student_a_id, match.student_b_id)}
+        self.assertEqual(paired, set(User.objects.filter(username__in=["p1", "p2"]).values_list("pk", flat=True)))
+        found = {row["user"].username: row["reason"] for row in diagnostics.explain_unmatched(DROP, paired)}
+        self.assertEqual(found, {
+            "outcompeted": "outcompeted", "excluded": "only_excluded", "excluded2": "only_excluded",
+            "alone": "no_overlap", "hidden": "private_only", "blank": "no_answers",
+            "pending": "not_tagged", "dull": "no_interest",
+        })
+        everyone = list(User.objects.values_list("pk", flat=True))
+        self.assertEqual(diagnostics.pending_summary(everyone), (1, 1))
+        self.assertEqual(diagnostics.explain_unmatched(DROP, everyone), [])
 
 
 @override_settings(OPENROUTER_API_KEY="", SMALL_WORLD_TAG_ON_SAVE=False)
