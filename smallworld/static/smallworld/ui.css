@@ -1510,3 +1510,13 @@ textarea::placeholder {
     flex-wrap: wrap;
   }
 }
+@media (max-width: 720px) {
+  .topbar .actions {
+    gap: 8px;
+  }
+  .topbar .actions .button {
+    flex: none;
+    padding: 10px 12px;
+    white-space: nowrap;
+  }
+}
