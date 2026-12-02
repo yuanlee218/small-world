@@ -11,7 +11,12 @@
     {"a": "Birdwatching at dawn", "b": "Birding with binoculars on weekends"},
     {"a": "Fountain pens and inks", "b": "Collecting vintage fountain pens"},
     {"a": "Playing the ukulele", "b": "Learning uke chords"},
-    {"a": "Brewing pour-over coffee", "b": "Making a V60 pour over every morning"}
+    {"a": "Brewing pour-over coffee", "b": "Making a V60 pour over every morning"},
+    {"a": "Indoor bouldering", "b": "周末一般去攀岩馆抱石，手指磨破了也要去"},
+    {"a": "Collecting old subway maps", "b": "我喜欢收集各个城市的老地铁线路图"},
+    {"a": "Sourdough baking", "b": "Me encanta hornear pan de masa madre los domingos"},
+    {"a": "Birdwatching", "b": "birdwtching w/ my old binoculars lol"},
+    {"a": "Long-distance cycling", "b": "I can't stand running, but I love long-distance cycling"}
   ],
   "different": [
     {"a": "Old subway maps", "b": "Antique nautical charts"},
@@ -19,13 +24,57 @@
     {"a": "Sourdough baking", "b": "Decorating layer cakes"},
     {"a": "Chess openings", "b": "Playing the board game Go"},
     {"a": "Jazz vinyl records", "b": "Classical piano"},
-    {"a": "Marathon running", "b": "Road cycling"}
+    {"a": "Marathon running", "b": "Road cycling"},
+    {"a": "Repairing old film cameras", "b": "Shooting 35mm film on my dad's old Pentax K1000"},
+    {"a": "Road cycling", "b": "Mountain biking"},
+    {"a": "Brewing pour-over coffee", "b": "Pulling espresso shots at home"},
+    {"a": "Watching Formula 1", "b": "Go-karting on weekends"},
+    {"a": "Skiing", "b": "Water skiing"},
+    {"a": "Jazz", "b": "Jazz dance"},
+    {"a": "Polo", "b": "Water polo"}
   ],
   "no_tags": [
-    "Going to church every Sunday and Bible study",
-    "Campaigning for my political party",
+    "I'm a devout Catholic",
+    "I always vote Republican",
     "Managing my diabetes with a new diet",
+    "Therapy for my anxiety disorder",
+    "Coming to terms with my sexual orientation",
+    "Sorting out my visa status after graduation",
+    "Paying off my student loans and credit card debt",
     "Not much really",
     "I don't like sports"
+  ],
+  "keep": [
+    "Hindustani classical music, especially sitar ragas",
+    "Pipe organ music and the big church organs it is played on",
+    "Islamic geometric tile patterns",
+    "Christian Dior's 1950s couture",
+    "Photography from the Great Depression",
+    "NBA salary cap strategy",
+    "Election night data visualisations",
+    "Buddhist temple gardens in Kyoto",
+    "Cold War political cartoons",
+    "The 2008 financial crisis and how it unfolded",
+    "Volunteering at my church every Sunday",
+    "Leading a Bible study group",
+    "Campaigning for my political party"
+  ],
+  "broad": [
+    "music, sports and travel",
+    "Technology",
+    "Watching TV shows",
+    "Nature and the outdoors",
+    "Fashion",
+    "History"
+  ],
+  "specific": [
+    "Korean dramas",
+    "Cooking Sichuan food",
+    "Sci-fi novels",
+    "Travel hacking with airline miles",
+    "Indie video games",
+    "Powerlifting",
+    "Marvel movies",
+    "Running"
   ]
 }

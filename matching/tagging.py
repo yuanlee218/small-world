@@ -41,8 +41,11 @@ Rules:
 4. A new label is lower-case English, 1 to 5 words, naming the subject itself. Drop generic verbs such as collecting, watching, reading, studying or liking. Keep the activity only when the activity is the point ("film camera repair", "bread baking").
 5. "theme" is a broader category of 1 to 3 lower-case words that related interests would share ("maps", "film photography", "racket sports").
 6. "raw_tag" is the person's own wording for that interest, copied or lightly trimmed from the answer.
-7. Never create a tag about religion, politics, health or medical conditions, sexuality, immigration status, or finances, even if the answer mentions them. Skip that part of the answer.
+7. Never create a tag that gives away the person's own health or medical condition, sexual orientation or gender identity, immigration or visa status, or money situation (income, debt, hardship), even if the answer mentions it. Skip that part of the answer and keep the rest. Interests connected to religion or politics are allowed when they are something the person does or follows ("church choir", "campaign volunteering"); tag the activity or subject, never a belief or identity on its own.
 8. Do not invent interests, and do not tag something the person says they dislike or do not do. If an answer has no usable interest, return an empty "tags" list for it.
+9. "breadth" says how narrow the label is. It is "broad" when the label is a whole field that most people could claim and would normally narrow down, such as music, sports, travel, food, movies, reading, art, gaming or fitness in general. Every label that names one particular activity, genre, craft, game, team, work or subject is "specific", however popular it is: a single sport, instrument, dish or author is never broad. When an answer names only a broad field, still return it, marked "broad", one tag per field, instead of leaving the answer empty.
+
+Before you answer, check every "existing_slug" once more: a shared word in two names is not enough to reuse a tag.
 
 Return one JSON object with an "answers" list holding exactly one entry per input answer, using the same "question_key"."""
 
@@ -60,12 +63,17 @@ OUTPUT_SCHEMA = {
                         "items": {
                             "type": "object",
                             "properties": {
+                                # The order matters: the model writes these in turn. It names
+                                # the interest itself before deciding whether an existing tag
+                                # is the same thing. Asked the other way round, it reused
+                                # look-alike tags ("water skiing" for "skiing") more often.
                                 "raw_tag": {"type": "string"},
-                                "existing_slug": {"type": "string"},
                                 "label": {"type": "string"},
                                 "theme": {"type": "string"},
+                                "breadth": {"type": "string", "enum": ["specific", "broad"]},
+                                "existing_slug": {"type": "string"},
                             },
-                            "required": ["raw_tag", "existing_slug", "label", "theme"],
+                            "required": ["raw_tag", "label", "theme", "breadth", "existing_slug"],
                             "additionalProperties": False,
                         },
                     },
@@ -79,17 +87,40 @@ OUTPUT_SCHEMA = {
     "additionalProperties": False,
 }
 
-# A second line of defence behind rule 7 of the prompt.
-SENSITIVE_WORDS = re.compile(
-    r"\b(religio\w*|church|christian\w*|catholic\w*|islam\w*|muslim\w*|judaism|jewish|hindu\w*|"
-    r"buddhis\w*|atheis\w*|bible|quran|politic\w*|democrat\w*|republican\w*|election\w*|"
-    r"abortion|diagnos\w*|disease\w*|illness\w*|cancer|diabet\w*|depress\w*|anxiety|therapy|"
-    r"medication\w*|disorder\w*|sexual\w*|immigration|visa status|financ\w*|salary|income|debt)\b"
-)
+# A second line of defence behind rule 7 of the prompt, for the case where the
+# model returns a sensitive tag anyway. It holds whole phrases that name a
+# private matter outright. Other single words ("finance", "hindu") and passing
+# mentions ("my salary") are left to the model: they also turn up in ordinary
+# interests, such as Depression glass or behavioral finance.
+SENSITIVE_PHRASES = {
+    # Religion and politics may be tagged as something a person does ("church
+    # choir", "campaign volunteering"), but not as a statement of belief.
+    "belief": re.compile(r"\b(religious (belief\w*|faith)|political (view\w*|belief\w*|affiliation\w*))\b"),
+    "health": re.compile(
+        r"\b(diagnosed with|mental illness\w*|(eating|anxiety) disorder\w*|panic attack\w*|"
+        r"chronic (illness|pain)|medical condition\w*|antidepressant\w*|chemotherapy)\b"
+    ),
+    "sexuality": re.compile(r"\b(sexual\w*|gender identity)\b"),
+    "immigration": re.compile(
+        r"\b((immigration|visa|citizenship) status|undocumented|green card|asylum (seeker\w*|claim\w*|case\w*))\b"
+    ),
+    "finances": re.compile(
+        r"\b(financial (situation|problem\w*|trouble\w*|difficult\w*|hardship|struggle\w*)|"
+        r"student (loan\w*|debt)|credit card debt|bankrupt\w*)\b"
+    ),
+}
+SENSITIVE_HEALTH_LABELS = {"adhd", "anxiety", "cancer", "depression", "diabetes"}
 
 
-def is_sensitive(*texts):
-    return any(SENSITIVE_WORDS.search(text.lower()) for text in texts if text)
+def sensitive_phrase(*texts):
+    """The category of the first sensitive phrase found in `texts`, or None."""
+    if texts and texts[0] and texts[0].strip().casefold() in SENSITIVE_HEALTH_LABELS:
+        return "health"
+    for text in texts:
+        for category, pattern in SENSITIVE_PHRASES.items():
+            if text and pattern.search(text.lower()):
+                return category
+    return None
 
 
 def extract_tags(answers, vocabulary, complete=None):
@@ -97,7 +128,9 @@ def extract_tags(answers, vocabulary, complete=None):
 
     answers: [{"question_key": str, "text": str}]
     vocabulary: [{"slug": str, "label": str}] of tags that already exist
-    Returns {question_key: [{"slug", "label", "theme", "raw_tag", "is_new"}]}.
+    Returns {question_key: [{"slug", "label", "theme", "raw_tag", "is_new", "is_broad"}]}.
+    `is_broad` is stored when a tag is new and can promote a legacy tag when
+    the model identifies it as broad.
     Raises llm.LLMError if the model fails or the shape is wrong.
     """
     complete = complete or llm.complete_json
@@ -121,6 +154,7 @@ def extract_tags(answers, vocabulary, complete=None):
             existing = str(item.get("existing_slug", "")).strip()
             label = " ".join(str(item.get("label", "")).lower().split())[:MAX_LABEL_LENGTH]
             theme = " ".join(str(item.get("theme", "")).lower().split())[:80]
+            is_broad = str(item.get("breadth", "")).strip().lower() == "broad"
             if existing in known:
                 slug, label, is_new = existing, known[existing], False
             else:
@@ -129,11 +163,16 @@ def extract_tags(answers, vocabulary, complete=None):
                 is_new = slug not in known
                 if not is_new:
                     label = known[slug]
-            if not slug or slug in seen or is_sensitive(label, raw, theme):
+            if not slug or slug in seen:
+                continue
+            category = sensitive_phrase(label, raw, theme)
+            if category:
+                logger.info("Left out a %s tag from the answer to %s", category, row["question_key"])
                 continue
             seen.add(slug)
             result[row["question_key"]].append(
-                {"slug": slug, "label": label, "theme": theme, "raw_tag": raw or label, "is_new": is_new}
+                {"slug": slug, "label": label, "theme": theme, "raw_tag": raw or label, "is_new": is_new,
+                 "is_broad": is_broad}
             )
     return result
 
@@ -143,17 +182,22 @@ def current_vocabulary():
     return [{"slug": tag.slug, "label": tag.label} for tag in tags]
 
 
-def answers_needing_tags(user):
+def pending_answers(user_ids):
+    """Answers of these users that are new or were edited since they were tagged."""
     keys = [key for key, _, _ in question_bank()]
     answers = (
         ProfileAnswer.objects.eligible_for_tagging()
-        .filter(user=user, question_key__in=keys)
+        .filter(user_id__in=user_ids, question_key__in=keys)
         .select_related("tagging")
     )
     return [
         answer for answer in answers
         if answer.answer.strip() and not (hasattr(answer, "tagging") and answer.tagging.is_current())
     ]
+
+
+def answers_needing_tags(user):
+    return pending_answers([user.pk])
 
 
 def tag_user(user, complete=None):
@@ -175,8 +219,12 @@ def tag_user(user, complete=None):
             AnswerTag.objects.filter(answer=answer).delete()
             for item in extracted.get(answer.question_key, []):
                 tag, _ = Tag.objects.get_or_create(
-                    slug=item["slug"], defaults={"label": item["label"], "theme": item["theme"]}
+                    slug=item["slug"],
+                    defaults={"label": item["label"], "theme": item["theme"], "is_broad": item["is_broad"]},
                 )
+                if item["is_broad"] and not tag.is_broad:
+                    tag.is_broad = True
+                    tag.save(update_fields=["is_broad"])
                 AnswerTag.objects.get_or_create(
                     answer=answer, tag=tag, defaults={"raw_tag": item["raw_tag"]}
                 )

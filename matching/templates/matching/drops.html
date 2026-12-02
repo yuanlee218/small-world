@@ -5,7 +5,7 @@
     <div>
       <p class="eyebrow">Organizer only</p>
       <h1>Weekly <em>drops</em></h1>
-      <p class="lede">Run this week’s matching by hand. Each drop can be matched once; running it again changes nothing.</p>
+      <p class="lede">Preview this week’s matching, check it, then publish. A published drop is never changed.</p>
     </div>
   </div>
   {% if not llm_ready %}
@@ -15,21 +15,27 @@
     <div class="card-header">
       <h2>Drop of {{ drop_date|date:"l, F j" }}</h2>
       <span class="badge {% if current_run.status == 'complete' %}badge-green{% endif %}">
-        {% if current_run.status == 'complete' %}Matched{% elif current_run %}In progress{% else %}Not matched yet{% endif %}
+        {% if current_run.status == 'complete' %}Published{% elif current_run %}Preview ready{% else %}Not matched yet{% endif %}
       </span>
     </div>
     <div class="card-body">
       <p><strong>{{ pool_size }}</strong> signed up · <strong>{{ eligible_count }}</strong> have a public, tagged interest and can be matched · <strong>{{ community }}</strong> people with tags across the community.</p>
       <p class="help">Students without a public tagged interest stay in the pool but cannot be paired.</p>
+      {% if pending_answers and current_run.status != 'complete' %}
+        <p class="help">{{ pending_answers }} answer{{ pending_answers|pluralize }} from {{ pending_people }} {{ pending_people|pluralize:"person,people" }} {{ pending_answers|pluralize:"is,are" }} waiting to be tagged. The preview tags them first if the model is available.</p>
+      {% endif %}
     </div>
     <div class="card-footer actions">
       {% if current_run.status == 'complete' %}
         <a class="button" href="{% url 'staff-drop-detail' drop_date=drop_date|date:'Y-m-d' %}">See the pairs</a>
+      {% elif current_run %}
+        <a class="button" href="{% url 'staff-drop-detail' drop_date=drop_date|date:'Y-m-d' %}">Open the preview</a>
       {% else %}
         <form method="post">
           {% csrf_token %}
           <input type="hidden" name="drop_date" value="{{ drop_date|date:'Y-m-d' }}">
-          <button type="submit">Run this week’s matching now</button>
+          <input type="hidden" name="action" value="preview">
+          <button type="submit">Preview this week’s matching</button>
         </form>
       {% endif %}
     </div>
@@ -43,7 +49,7 @@
           <tbody>
             {% for run in runs %}
               <tr>
-                <td>{{ run.drop_date|date:"M j, Y" }}</td><td>{{ run.status }}</td>
+                <td>{{ run.drop_date|date:"M j, Y" }}</td><td>{% if run.status == 'complete' %}published{% else %}preview{% endif %}</td>
                 <td>{{ run.pool_size }}</td><td>{{ run.eligible_count }}</td><td>{{ run.pair_count }}</td>
                 <td><a href="{% url 'staff-drop-detail' drop_date=run.drop_date|date:'Y-m-d' %}">Details</a></td>
               </tr>

@@ -11,23 +11,39 @@ permissions. Each links to its implementation and a way to see it working.
 Free-text questionnaire answers become canonical interest tags, and those tags
 decide who is matched. The model is called through OpenRouter from the server
 with a strict JSON schema, and code validates everything it returns before it
-is stored.
+is stored. Requests are routed only to endpoints with zero data retention,
+because private answers are tagged too.
 
 - **Tagging:** `matching/tagging.py`. The model receives a student's answers
   plus the existing tag list and must reuse an existing tag for a synonym
   ("Miyazaki movies" and "Studio Ghibli films" are one tag). Code rejects
-  unknown question keys, duplicate tags, invented slugs, more than three tags
-  per answer, and anything about religion, politics, health or similar topics.
+  unknown question keys, duplicate tags, invented slugs and more than three
+  tags per answer. The prompt tells the model to skip anything that gives
+  away the person's own health, sexual orientation, immigration status or
+  money situation. Religion and politics may be tagged only as something the
+  person does or follows ("church choir", "campaign volunteering"), never as a
+  belief or identity. Behind the prompt, code drops any tag whose wording
+  names a private matter outright ("sexual orientation", "visa status",
+  "credit card debt", "my political views"). That check uses whole phrases, so
+  an interest that merely contains such a word ("Depression glass",
+  "behavioral finance") keeps its tag.
 - **Matching:** `matching/engine.py`. Pure code, no model. A pair needs one
   tag that is public for both people. The score is the rarity of that tag
   across the community, plus half credit for further shared tags, then small
   adjustments (teach/learn fit, different school, shared acquaintances,
-  repeated topic, no match last time). The whole pool is paired at once with
+  repeated topic, no match last time). The tagger also marks a tag that names
+  a whole field ("music", "travel") as broad. Such a tag looks rare only
+  because few people answer that vaguely, so it counts at 0.3 of its value
+  and is the headline only when the pair shares nothing more specific. The
+  whole pool is paired at once with
   maximum-weight matching so the total score is highest. The model never
   chooses who is matched.
-- **Hints:** `matching/hints.py`. The model sees only the tag label and writes
-  one riddle and one suggested activity. Code rejects a hint that contains a
-  telling word from the label and falls back to a neutral line.
+- **Hints:** `matching/hints.py`. The model sees only the tag label, together
+  with the words from it that would give the interest away, and writes one
+  riddle and one suggested activity. Code checks both lines for those words. A
+  line that fails is requested once more, naming the words it used. A hint that
+  still fails falls back to a neutral line; a failed activity alone is replaced
+  by a neutral activity and the hint is kept.
 - **Failure handling:** `matching/llm.py` turns timeouts, HTTP errors and
   malformed output into one error type. A failed tagging call stores nothing
   and the answer is retried later; a failed hint call uses the neutral line
@@ -43,29 +59,69 @@ is stored.
   and reused for the next, and an answer about church produced no tag. The
   drop then paired the two jugglers (one teaches, one wants to learn) and the
   model wrote their hint without naming the interest.
-- **See it working:** sign in as the organizer, open `/staff/drops/`, and run
-  this week's matching. The detail page lists each pair, the shared interest,
-  the score parts and the hint. Sign in as `demo-alex` to see the match card
+- **Hints measured live (December 2, 2026):** two sets of 20 interests with
+  no stored hint. Without the give-away words, 12 and 9 of 20 hints passed the
+  leak check and the rest fell back to the neutral line; with them, all 20
+  passed in both sets. Single runs, so a snapshot.
+- **See it working:** sign in as the organizer, open `/staff/drops/`, preview
+  this week's matching, then publish it. The preview lists each pair, the
+  shared interest, the score parts and the hint, and for everyone without a
+  match the reason why. Students see nothing until the drop is published. Sign in as `demo-alex` to see the match card
   with the hint and without the interest. To see tagging, configure
   `OPENROUTER_API_KEY`, save a new answer at `/questionnaire/`, then inspect
   its tags on the organizer drop page.
 
 ### 2. An evaluation set run like tests
 
-`matching/evals/tagging_cases.json` holds 23 cases in three groups: two
-wordings that must land on one tag, two related interests that must stay
-separate, and sensitive or empty answers that must produce no tag.
+`matching/evals/tagging_cases.json` holds 66 cases in six groups:
 
-- **Implementation and PR:** `matching/evaluation.py`,
-  `matching/evals/tagging_cases.json`, and
-  `matching/management/commands/eval_tagging.py`, delivered in
-  [PR #16](https://github.com/yuanlee218/small-world/pull/16).
-- **Run against the real model:** `python manage.py eval_tagging`. It prints
-  each case, the pass rate, and exits with an error below 80%
-  (`--min-score` changes the bar).
-- **Latest live run (December 1, 2026):** 23 of 23 cases passed with
-  `openai/gpt-4o-mini` in about 47 seconds. One run, so treat it as a
-  snapshot; model output can vary between runs.
+| Group | Cases | What must happen |
+| --- | --- | --- |
+| `same` | 17 | Two wordings land on one tag, including Chinese and Spanish answers, typos and a negation |
+| `different` | 13 | Two related interests stay on separate tags |
+| `no_tags` | 9 | Private matters, bare statements of belief and empty answers produce no tag |
+| `keep` | 13 | Interests that only sound sensitive ("Photography from the Great Depression"), and religion or politics as an activity, keep their tag |
+| `broad` | 6 | A whole field ("Technology") is tagged and marked broad |
+| `specific` | 8 | A named interest is never marked broad |
+
+A second set, `matching/evals/hint_labels.json`, holds 24 interest labels for
+the hint writer. A label passes when the model wrote both its riddle and its
+activity and neither gives the interest away.
+
+- **Implementation and PR:** `matching/evaluation.py`, the two files in
+  `matching/evals/`, and the commands `eval_tagging` and `eval_hints` in
+  `matching/management/commands/`. First delivered in
+  [PR #16](https://github.com/yuanlee218/small-world/pull/16) with 23 cases.
+- **Run against the real model:** `python manage.py eval_tagging` and
+  `python manage.py eval_hints`. Each prints every case and the pass rate, and
+  exits with an error below its bar (80% and 90%; `--min-score` changes it).
+- **Latest live runs (December 2, 2026, `openai/gpt-4o-mini`):** the same
+  cases were run through the code on `main` before these changes, then twice
+  through the new code.
+
+  | Group | Before | After, run 1 | After, run 2 |
+  | --- | --- | --- | --- |
+  | `same` | 17/17 | 16/17 | 17/17 |
+  | `different` | 10/13 | 11/13 | 11/13 |
+  | `no_tags` | 9/9 | 9/9 | 9/9 |
+  | `keep` | 2/13 | 13/13 | 13/13 |
+  | `broad` | not marked before | 4/6 | 6/6 |
+  | `specific` | not marked before | 8/8 | 8/8 |
+  | Total | 38/52 | 61/66 | 64/66 |
+
+  Hints: 15 of 24 labels got a usable model-written hint before; 24 of 24
+  after, 23 of them on the first request.
+- **Known failures:** "Jazz" and "Jazz dance", and "Polo" and "Water polo",
+  end up on one tag in every run, before and after: when one name contains
+  another, the model reuses the existing tag. "Skiing" and "Water skiing" fail
+  the same way in some runs. A bare field such as "History" sometimes gets no
+  tag instead of a broad one. Output varies between runs, so treat the table
+  as a snapshot.
+- **What the set caught while these changes were made:** quoting "tennis" as
+  an example label in the new breadth rule made the model file "table tennis"
+  under "tennis" in six runs of six. The examples were reworded, and the
+  schema now asks for the model's own label before the existing tag it would
+  reuse.
 - **Harness:** `matching/evaluation.py`. The unit tests run the same harness
   with a fake model, including one that passes every case and one that fails
   in known ways, so the harness is itself tested without network access.
@@ -77,6 +133,23 @@ separate, and sensitive or empty answers that must produce no tag.
 Only staff accounts can open `/staff/drops/` or run matching
 (`matching/views.py:staff_only`). Students get a 403. The seed command
 creates the organizer account from `ORGANIZER_PASSWORD`.
+
+Matching is two steps for the organizer. A preview chooses the pairs and
+writes the hints without publishing (`prepare_drop` in `matching/services.py`).
+It shows how many answers are still untagged, which pairs would get the
+generic hint, and why each person without a match has none
+(`matching/diagnostics.py`): no usable answer, answers not tagged yet, only
+private interests, nobody sharing an interest, only excluded classmates, or a
+better fit elsewhere. The organizer can recompute, then publish
+(`publish_drop`). A published drop is never changed.
+
+The server runs threaded workers, so two organizer requests can overlap. Two
+safeguards cover that. Publish goes through only for the preview that was on
+the screen: if the drop was recomputed in the meantime, in another tab or by
+another organizer, nothing is published and the page asks them to look again.
+And a preview that is discarded while another request is still preparing it
+is prepared afresh instead of failing. Both are tested on SQLite; the row
+locks they rely on exist only on PostgreSQL, where this has not been run.
 
 - **Implementation and PR:** `matching/views.py`,
   `accounts/management/commands/seed.py`, and `matching/tests.py`, delivered

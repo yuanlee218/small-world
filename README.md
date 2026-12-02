@@ -86,7 +86,7 @@ OPENROUTER_API_KEY=
 ```
 
 Then `python manage.py migrate && python manage.py seed`, sign in as
-`organizer`, and run the matching at `/staff/drops/`. Without an OpenRouter
+`organizer`, and preview, then publish, the matching at `/staff/drops/`. Without an OpenRouter
 key everything still runs: seeded students are already tagged, and new
 answers simply wait to be tagged.
 
