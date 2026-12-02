@@ -10,6 +10,7 @@ from experiment import views
 from .ui import ui_preview
 from accounts.questionnaire_views import questionnaire
 from matching import views as matching_views
+from matching.interaction_views import match_interact
 
 urlpatterns = [
     path("", TemplateView.as_view(template_name="home.html"), name="home"),
@@ -21,6 +22,7 @@ urlpatterns = [
     path("dev/ui/", ui_preview, name="ui-preview"),
     path("questionnaire/", questionnaire, name="questionnaire"),
     path("dev/questionnaire/", questionnaire, {"preview": True}, name="questionnaire-preview"),
+    path("matches/<slug:public_id>/", match_interact, name="match-interact"),
     path("staff/drops/", matching_views.drops, name="staff-drops"),
     path("staff/drops/<str:drop_date>/", matching_views.drop_detail, name="staff-drop-detail"),
     path("<slug:team_hash>", views.experiment, name="experiment"),

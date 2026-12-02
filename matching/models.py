@@ -119,6 +119,13 @@ class Match(models.Model):
     published_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    accepted_a_at = models.DateTimeField(null=True, blank=True)
+    accepted_b_at = models.DateTimeField(null=True, blank=True)
+    met_a_at = models.DateTimeField(null=True, blank=True)
+    met_b_at = models.DateTimeField(null=True, blank=True)
+    skipped_a_at = models.DateTimeField(null=True, blank=True)
+    skipped_b_at = models.DateTimeField(null=True, blank=True)
+
     objects = MatchQuerySet.as_manager()
 
     class Meta:

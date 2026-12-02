@@ -19,6 +19,7 @@ MATCH_STATES = {
     "meeting_waiting": ("One confirmation left", "You’ve confirmed your meeting", "Your shared interest will appear after your classmate confirms too."),
     "revealed": ("Connection discovered", "Here’s your common ground", "You both confirmed that you met. The mystery is yours to keep exploring."),
     "skipped": ("Skipped", "This match is closed", "No problem. You can choose to join a future drop."),
+    "interest_unavailable": ("Unavailable", "Shared interest unavailable", "The answers behind this match are no longer available to share."),
     "no_match": ("No match this time", "No connection for this drop", "Not every drop finds a match. You can try again in a future drop."),
 }
 
