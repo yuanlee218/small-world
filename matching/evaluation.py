@@ -1,4 +1,4 @@
-"""An evaluation set for the tagger, run like a test.
+"""Evaluation sets for the tagger and the hint writer, run like tests.
 
 It checks the behaviors matching depends on:
   same       two wordings of one interest end up on one tag
@@ -8,16 +8,23 @@ It checks the behaviors matching depends on:
   broad      a whole field ("music") is tagged and marked broad
   specific   a named interest is never marked broad
 
-`manage.py eval_tagging` runs it against the real model. The unit tests run
-the same harness with a fake model, so the harness itself is covered.
+The hint set is a list of interest labels. A label passes when the model
+wrote both its riddle and its activity and neither gives the interest away.
+
+`manage.py eval_tagging` and `manage.py eval_hints` run them against the real
+model. The unit tests run the same harnesses with a fake model, so the
+harnesses themselves are covered.
 """
 
 import json
 from pathlib import Path
 
-from . import llm, tagging
+from django.utils.text import slugify
+
+from . import hints, llm, tagging
 
 CASES_PATH = Path(__file__).parent / "evals" / "tagging_cases.json"
+HINT_LABELS_PATH = Path(__file__).parent / "evals" / "hint_labels.json"
 
 
 def load_cases():
@@ -76,5 +83,49 @@ def run_eval(cases=None, complete=None):
                 return bool(found) and all(t["is_broad"] == (kind == "broad") for t in found), detail
             record(kind, text, check)
 
+    score = sum(r["passed"] for r in results) / len(results) if results else 0.0
+    return results, score
+
+
+def load_hint_labels():
+    return json.loads(HINT_LABELS_PATH.read_text())
+
+
+def run_hint_eval(labels=None, complete=None):
+    """Write hints for `labels` the way a drop does and check the outcome.
+
+    Returns (results, score). Each result: {"label", "passed", "first_try",
+    "hint", "activity"}. `passed` means the app would show a riddle and an
+    activity written by the model; `first_try` means that was already true
+    before any line was requested a second time.
+    """
+    labels = labels or load_hint_labels()
+    complete = complete or llm.complete_json
+    results = []
+    for start in range(0, len(labels), hints.BATCH_SIZE):
+        batch = {slugify(label): label for label in labels[start:start + hints.BATCH_SIZE]}
+        replies = []
+
+        def recording(*args, **kwargs):
+            replies.append(complete(*args, **kwargs))
+            return replies[-1]
+
+        try:
+            written = hints.write_hints(batch, complete=recording)
+        except llm.LLMError:
+            written = {}
+        first = {}
+        if replies:
+            first = {item.get("slug"): item for item in replies[0].get("hints") or [] if isinstance(item, dict)}
+        for slug, label in batch.items():
+            hint, activity = written.get(slug, ("", ""))
+            lines = [str(first.get(slug, {}).get(key) or "") for key in ("hint", "activity")]
+            results.append({
+                "label": label,
+                "passed": bool(hint) and activity != hints.FALLBACK_ACTIVITY,
+                "first_try": all(line and not hints.reveals(line, label) for line in lines),
+                "hint": hint,
+                "activity": activity,
+            })
     score = sum(r["passed"] for r in results) / len(results) if results else 0.0
     return results, score

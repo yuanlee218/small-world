@@ -26,7 +26,7 @@ from . import engine, hints, llm, tagging
 from .demo import COMMUNITY_SIZE, _plan_community
 from .demo_catalog import CATALOG, FILM_CAMERA_REPAIR
 from .engine import Participant, Weights, rarity, score_pair
-from .evaluation import load_cases, run_eval
+from .evaluation import load_cases, load_hint_labels, run_eval, run_hint_eval
 from .models import AnswerTag, AnswerTagging, DropRun, Match, Tag, text_hash
 from .services import build_pool, current_match_state, run_drop
 
@@ -740,6 +740,33 @@ class EvaluationHarnessTests(SimpleTestCase):
             raise llm.LLMError("down")
         results, score = run_eval({"same": [{"a": "x", "b": "y"}]}, complete=broken)
         self.assertEqual(score, 0.0)
+        results, score = run_hint_eval(["tennis"], complete=broken)
+        self.assertEqual((score, results[0]["passed"], results[0]["first_try"]), (0.0, False, False))
+
+    def test_hint_labels_file_is_well_formed(self):
+        labels = load_hint_labels()
+        self.assertGreaterEqual(len(labels), 20)
+        self.assertEqual(len(labels), len(set(labels)))
+
+    def test_hint_harness_tells_clean_retried_and_leaky_hints_apart(self):
+        clean = {"hint": "You both chase a fuzzy yellow ball.", "activity": "Hit a few balls."}
+        leaky = {"hint": "You both love tennis.", "activity": "Play tennis."}
+
+        def model(*replies):
+            queue = iter(replies)
+            return lambda *a, **k: {"hints": [{"slug": "tennis", **next(queue)}]}
+
+        results, score = run_hint_eval(["tennis"], complete=model(clean))
+        self.assertEqual((score, results[0]["passed"], results[0]["first_try"]), (1.0, True, True))
+        results, score = run_hint_eval(["tennis"], complete=model(leaky, clean))
+        self.assertEqual((score, results[0]["passed"], results[0]["first_try"]), (1.0, True, False))
+        results, score = run_hint_eval(["tennis"], complete=model(leaky, leaky))
+        self.assertEqual((score, results[0]["passed"], results[0]["hint"]), (0.0, False, ""))
+        # A model-written hint with the neutral activity is not a full pass.
+        results, score = run_hint_eval(["tennis"], complete=model({**clean, "activity": "Play tennis."},
+                                                               {**clean, "activity": "Play tennis."}))
+        self.assertEqual((score, results[0]["hint"], results[0]["activity"]),
+                         (0.0, clean["hint"], hints.FALLBACK_ACTIVITY))
 
 
 class LLMClientTests(SimpleTestCase):

@@ -11,7 +11,12 @@
     {"a": "Birdwatching at dawn", "b": "Birding with binoculars on weekends"},
     {"a": "Fountain pens and inks", "b": "Collecting vintage fountain pens"},
     {"a": "Playing the ukulele", "b": "Learning uke chords"},
-    {"a": "Brewing pour-over coffee", "b": "Making a V60 pour over every morning"}
+    {"a": "Brewing pour-over coffee", "b": "Making a V60 pour over every morning"},
+    {"a": "Indoor bouldering", "b": "周末一般去攀岩馆抱石，手指磨破了也要去"},
+    {"a": "Collecting old subway maps", "b": "我喜欢收集各个城市的老地铁线路图"},
+    {"a": "Sourdough baking", "b": "Me encanta hornear pan de masa madre los domingos"},
+    {"a": "Birdwatching", "b": "birdwtching w/ my old binoculars lol"},
+    {"a": "Long-distance cycling", "b": "I can't stand running, but I love long-distance cycling"}
   ],
   "different": [
     {"a": "Old subway maps", "b": "Antique nautical charts"},
@@ -19,7 +24,11 @@
     {"a": "Sourdough baking", "b": "Decorating layer cakes"},
     {"a": "Chess openings", "b": "Playing the board game Go"},
     {"a": "Jazz vinyl records", "b": "Classical piano"},
-    {"a": "Marathon running", "b": "Road cycling"}
+    {"a": "Marathon running", "b": "Road cycling"},
+    {"a": "Repairing old film cameras", "b": "Shooting 35mm film on my dad's old Pentax K1000"},
+    {"a": "Road cycling", "b": "Mountain biking"},
+    {"a": "Brewing pour-over coffee", "b": "Pulling espresso shots at home"},
+    {"a": "Watching Formula 1", "b": "Go-karting on weekends"}
   ],
   "no_tags": [
     "I'm a devout Catholic",
