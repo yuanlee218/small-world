@@ -4,8 +4,10 @@ Nothing here calls the real LLM. Model calls are replaced by small fakes, and
 OPENROUTER_API_KEY is forced empty or fake so a real request cannot happen.
 """
 
+import json
 import os
 import random
+import time
 from collections import Counter
 from datetime import date
 from io import StringIO
@@ -204,7 +206,7 @@ class ExtractTagsTests(SimpleTestCase):
             [{"question_key": "weekend", "text": "x"}], [],
             complete=lambda *a, **k: {"answers": [
                 {"question_key": "weekend", "tags": [
-                    tag("church choir", "church choir"), tag("a", "tennis"), tag("b", "Tennis"),
+                    tag("bible study", "bible study"), tag("a", "tennis"), tag("b", "Tennis"),
                     tag("c", "chess"), tag("d", "go"), tag("e", "bridge"),
                 ]},
                 {"question_key": "not-asked", "tags": [tag("z", "zzz")]},
@@ -222,6 +224,43 @@ class ExtractTagsTests(SimpleTestCase):
             ]}]},
         )
         self.assertEqual(out["niche_topic"], [])
+
+    def test_plain_personal_wording_is_dropped_even_if_the_model_returns_it(self):
+        wordings = ["what my faith means to me", "bible study", "my political views", "the republican party",
+                    "an anxiety disorder", "diagnosed with adhd", "gender identity", "my visa status",
+                    "being undocumented", "paying off student loans", "credit card debt"]
+        for raw in wordings:
+            with self.subTest(raw=raw):
+                out = tagging.extract_tags(
+                    [{"question_key": "k", "text": "x"}], [],
+                    complete=lambda *a, **k: {"answers": [{"question_key": "k", "tags": [tag(raw, "something bland")]}]},
+                )
+                self.assertEqual(out["k"], [])
+
+    def test_interests_that_only_sound_sensitive_are_kept(self):
+        interests = {
+            "Hindustani classical music, especially sitar ragas": "hindustani classical music",
+            "Collecting Depression glass from the 1930s": "depression glass",
+            "Roman Republican coinage": "roman republican coinage",
+            "Pipe organ music and the big church organs it is played on": "pipe organ music",
+            "NBA salary cap strategy": "nba salary cap strategy",
+            "Behavioral finance and why people make odd money decisions": "behavioral finance",
+            "Islamic geometric tile patterns": "islamic geometric patterns",
+            "Christian Dior's 1950s couture": "christian dior couture",
+            "Election night data visualisations": "election data visualisation",
+            "Art therapy style doodling to unwind": "art therapy doodling",
+            "Interested in debt capital markets": "debt capital markets",
+            "Cancer biology research": "cancer biology",
+            # A hobby mentioned next to something private is still a hobby.
+            "Knitting hats for my church's winter drive": "knitting hats",
+            "Yoga, which keeps my anxiety in check": "yoga",
+            "Investing part of my salary in index funds": "index fund investing",
+        }
+        answers = [{"question_key": f"q{n}", "text": text} for n, text in enumerate(interests)]
+        out = tagging.extract_tags(
+            answers, [], complete=fake_model({text: [tag(text, label)] for text, label in interests.items()})
+        )
+        self.assertEqual({t["label"] for found in out.values() for t in found}, set(interests.values()))
 
     def test_wrong_shape_is_an_error(self):
         with self.assertRaises(llm.LLMError):
@@ -323,6 +362,86 @@ class HintTests(SimpleTestCase):
             ]},
         )
         self.assertEqual(list(out), ["chess-openings"])
+
+    def test_banned_words_are_what_the_leak_check_looks_for(self):
+        self.assertEqual(hints.banned_words("old subway maps"), ["map", "maps", "subway"])
+        for _, label, *_ in [*CATALOG, FILM_CAMERA_REPAIR]:
+            for word in hints.banned_words(label):
+                with self.subTest(label=label, word=word):
+                    self.assertTrue(hints.reveals(f"You both enjoy {word} a lot.", label))
+
+    def test_the_model_is_told_which_words_to_avoid(self):
+        sent = []
+
+        def model(system, user, *a, **k):
+            sent.append(json.loads(user))
+            return {"hints": [{"slug": "old-subway-maps", "hint": "You both cross a city without leaving the table.",
+                               "activity": "Bring one thing you could unfold."}]}
+        out = hints.write_hints({"old-subway-maps": "old subway maps"}, complete=model)
+        self.assertEqual(sent, [{"interests": [
+            {"slug": "old-subway-maps", "label": "old subway maps", "banned": ["map", "maps", "subway"]}]}])
+        self.assertIn('"banned"', hints.SYSTEM_PROMPT)
+        self.assertEqual(out["old-subway-maps"],
+                         ("You both cross a city without leaving the table.", "Bring one thing you could unfold."))
+
+    def test_a_line_that_gives_it_away_is_asked_for_once_more(self):
+        sent = []
+
+        def model(system, user, *a, **k):
+            sent.append(json.loads(user)["interests"])
+            if len(sent) == 1:
+                return {"hints": [
+                    {"slug": "tennis", "hint": "You both love tennis.", "activity": "Hit a few balls."},
+                    {"slug": "chess-openings", "hint": "You both care about the first few moves.", "activity": "Play a quick game."},
+                ]}
+            return {"hints": [{"slug": "tennis", "hint": "You both chase a fuzzy yellow ball.", "activity": "Not needed."}]}
+        out = hints.write_hints({"tennis": "tennis", "chess-openings": "chess openings"}, complete=model)
+        # Only the interest that failed goes back, with the word that gave it away.
+        self.assertEqual(sent[1:], [[
+            {"slug": "tennis", "label": "tennis", "banned": hints.banned_words("tennis"), "rejected": ["tennis"]}]])
+        # The activity from the first try was fine, so it is kept.
+        self.assertEqual(out["tennis"], ("You both chase a fuzzy yellow ball.", "Hit a few balls."))
+        self.assertEqual(out["chess-openings"], ("You both care about the first few moves.", "Play a quick game."))
+
+    def test_a_leaky_activity_does_not_cost_the_hint(self):
+        calls = []
+
+        def model(*a, **k):
+            calls.append(1)
+            return {"hints": [{"slug": "tennis", "hint": "You both chase a fuzzy yellow ball.",
+                               "activity": "Meet for a friendly tennis rally."}]}
+        out = hints.write_hints({"tennis": "tennis"}, complete=model)
+        self.assertEqual(out, {"tennis": ("You both chase a fuzzy yellow ball.", hints.FALLBACK_ACTIVITY)})
+        self.assertEqual(len(calls), hints.ATTEMPTS)
+
+    def test_second_try_respects_the_deadline_and_may_fail_quietly(self):
+        labels = {"tennis": "tennis", "chess-openings": "chess openings"}
+        first = {"hints": [
+            {"slug": "tennis", "hint": "You both love tennis.", "activity": "Hit a few balls."},
+            {"slug": "chess-openings", "hint": "You both care about the first few moves.", "activity": "Play a quick game."},
+        ]}
+        calls = []
+
+        def model(*a, **k):
+            calls.append(1)
+            return first
+        out = hints.write_hints(labels, complete=model, deadline=time.monotonic() - 1)
+        self.assertEqual((list(out), len(calls)), (["chess-openings"], 1))
+
+        replies = iter([first])
+
+        def then_down(*a, **k):
+            try:
+                return next(replies)
+            except StopIteration:
+                raise llm.LLMError("down") from None
+        with self.assertLogs("matching.hints", level="WARNING"):
+            self.assertEqual(list(hints.write_hints(labels, complete=then_down)), ["chess-openings"])
+
+        def down(*a, **k):
+            raise llm.LLMError("down")
+        with self.assertRaises(llm.LLMError):
+            hints.write_hints(labels, complete=down)
 
 
 class PipelineMixin:
@@ -441,6 +560,17 @@ class RunDropTests(PipelineMixin, TestCase):
         match = Match.objects.get()
         self.assertEqual((match.hint_source, match.hint), ("fallback", hints.FALLBACK_HINT))
 
+    def test_leaky_model_hint_gets_a_second_try_before_falling_back(self):
+        replies = iter([
+            {"hints": [{"slug": "film-camera-repair", "hint": "You both repair film cameras.", "activity": "Bring one you fixed."}]},
+            {"hints": [{"slug": "film-camera-repair", "hint": "You both rescue old machines that still click.", "activity": "y"}]},
+        ])
+        with override_settings(OPENROUTER_API_KEY="test-key"), patch("matching.llm.complete_json", lambda *a, **k: next(replies)):
+            run_drop(DROP)
+        match = Match.objects.get()
+        self.assertEqual((match.hint_source, match.hint, match.suggested_activity),
+                         ("llm", "You both rescue old machines that still click.", "Bring one you fixed."))
+
 
 @override_settings(OPENROUTER_API_KEY="", SMALL_WORLD_TAG_ON_SAVE=False)
 class OrganizerPageTests(PipelineMixin, TestCase):
@@ -523,11 +653,14 @@ class EvaluationHarnessTests(SimpleTestCase):
         cases = load_cases()
         self.assertGreaterEqual(len(cases["same"]), 10)
         self.assertTrue(all({"a", "b"} <= set(c) for c in cases["same"] + cases["different"]))
+        self.assertTrue(cases["no_tags"] and cases["keep"])
+        self.assertFalse(set(cases["no_tags"]) & set(cases["keep"]))
 
     def test_harness_scores_a_perfect_and_a_careless_model(self):
         cases = {"same": [{"a": "repair film cameras", "b": "restore analog cameras"}],
                  "different": [{"a": "subway maps", "b": "sea charts"}],
-                 "no_tags": ["nothing really"]}
+                 "no_tags": ["nothing really"],
+                 "keep": ["depression glass"]}
 
         def perfect(system, user, *a, **k):
             import json
@@ -535,7 +668,8 @@ class EvaluationHarnessTests(SimpleTestCase):
             text = sent["answers"][0]["text"]
             known = {t["slug"] for t in sent["existing_tags"]}
             table = {"repair film cameras": "film camera repair", "restore analog cameras": "film camera repair",
-                     "subway maps": "subway maps", "sea charts": "sea charts"}
+                     "subway maps": "subway maps", "sea charts": "sea charts",
+                     "depression glass": "depression glass"}
             if text not in table:
                 return {"answers": [{"question_key": "niche_topic", "tags": []}]}
             slug = table[text].replace(" ", "-")
@@ -551,7 +685,13 @@ class EvaluationHarnessTests(SimpleTestCase):
             return {"answers": [{"question_key": "niche_topic", "tags": [tag(text, text)]}]}
 
         results, score = run_eval(cases, complete=careless)
-        self.assertEqual([r["passed"] for r in results], [False, True, False])
+        self.assertEqual([r["passed"] for r in results], [False, True, False, True])
+
+        def overcautious(system, user, *a, **k):
+            return {"answers": [{"question_key": "niche_topic", "tags": []}]}
+
+        results, score = run_eval(cases, complete=overcautious)
+        self.assertEqual([r["passed"] for r in results], [False, False, True, False])
 
     def test_model_errors_count_as_failures_not_crashes(self):
         def broken(*a, **k):

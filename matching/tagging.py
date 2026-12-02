@@ -79,17 +79,43 @@ OUTPUT_SCHEMA = {
     "additionalProperties": False,
 }
 
-# A second line of defence behind rule 7 of the prompt.
-SENSITIVE_WORDS = re.compile(
-    r"\b(religio\w*|church|christian\w*|catholic\w*|islam\w*|muslim\w*|judaism|jewish|hindu\w*|"
-    r"buddhis\w*|atheis\w*|bible|quran|politic\w*|democrat\w*|republican\w*|election\w*|"
-    r"abortion|diagnos\w*|disease\w*|illness\w*|cancer|diabet\w*|depress\w*|anxiety|therapy|"
-    r"medication\w*|disorder\w*|sexual\w*|immigration|visa status|financ\w*|salary|income|debt)\b"
-)
+# A second line of defence behind rule 7 of the prompt, for the case where the
+# model returns a sensitive tag anyway. It holds whole phrases that name a
+# private matter outright. Single words ("depression", "republican", "hindu",
+# "finance") and passing mentions ("my church", "my salary") are left to the
+# model: they also turn up in ordinary interests, such as Depression glass,
+# Roman Republican coinage, or knitting hats for my church's winter drive.
+SENSITIVE_PHRASES = {
+    "religion": re.compile(
+        r"\b(my (faith|religion)|religious (belief\w*|faith)|bible study|"
+        r"going to (church|mass|mosque|synagogue|temple))\b"
+    ),
+    "politics": re.compile(
+        r"\b(my politic\w*|political (view\w*|belief\w*|affiliation\w*|party)|"
+        r"(democratic|republican|conservative|labou?r|communist) party)\b"
+    ),
+    "health": re.compile(
+        r"\b(diagnosed with|mental illness\w*|(eating|anxiety) disorder\w*|panic attack\w*|"
+        r"chronic (illness|pain)|medical condition\w*|antidepressant\w*|chemotherapy)\b"
+    ),
+    "sexuality": re.compile(r"\b(sexual\w*|gender identity)\b"),
+    "immigration": re.compile(
+        r"\b((immigration|visa|citizenship) status|undocumented|green card|asylum (seeker\w*|claim\w*|case\w*))\b"
+    ),
+    "finances": re.compile(
+        r"\b(financial (situation|problem\w*|trouble\w*|difficult\w*|hardship|struggle\w*)|"
+        r"student (loan\w*|debt)|credit card debt|bankrupt\w*)\b"
+    ),
+}
 
 
-def is_sensitive(*texts):
-    return any(SENSITIVE_WORDS.search(text.lower()) for text in texts if text)
+def sensitive_phrase(*texts):
+    """The category of the first sensitive phrase found in `texts`, or None."""
+    for text in texts:
+        for category, pattern in SENSITIVE_PHRASES.items():
+            if text and pattern.search(text.lower()):
+                return category
+    return None
 
 
 def extract_tags(answers, vocabulary, complete=None):
@@ -129,7 +155,11 @@ def extract_tags(answers, vocabulary, complete=None):
                 is_new = slug not in known
                 if not is_new:
                     label = known[slug]
-            if not slug or slug in seen or is_sensitive(label, raw, theme):
+            if not slug or slug in seen:
+                continue
+            category = sensitive_phrase(label, raw, theme)
+            if category:
+                logger.info("Left out a %s tag from the answer to %s", category, row["question_key"])
                 continue
             seen.add(slug)
             result[row["question_key"]].append(

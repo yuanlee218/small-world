@@ -1,9 +1,10 @@
 """An evaluation set for the tagger, run like a test.
 
-It checks the three behaviors matching depends on:
+It checks the four behaviors matching depends on:
   same       two wordings of one interest end up on one tag
   different  two related but distinct interests stay on separate tags
   no_tags    sensitive topics and empty answers produce no tag
+  keep       interests that only sound sensitive still get their tag
 
 `manage.py eval_tagging` runs it against the real model. The unit tests run
 the same harness with a fake model, so the harness itself is covered.
@@ -58,6 +59,12 @@ def run_eval(cases=None, complete=None):
             found = _tag(text, [], complete)
             return not found, str([t["slug"] for t in found])
         record("no_tags", text, check)
+
+    for text in cases.get("keep", []):
+        def check(text=text):
+            found = _tag(text, [], complete)
+            return bool(found), str([t["slug"] for t in found])
+        record("keep", text, check)
 
     score = sum(r["passed"] for r in results) / len(results) if results else 0.0
     return results, score

@@ -16,8 +16,13 @@ is stored.
 - **Tagging:** `matching/tagging.py`. The model receives a student's answers
   plus the existing tag list and must reuse an existing tag for a synonym
   ("Miyazaki movies" and "Studio Ghibli films" are one tag). Code rejects
-  unknown question keys, duplicate tags, invented slugs, more than three tags
-  per answer, and anything about religion, politics, health or similar topics.
+  unknown question keys, duplicate tags, invented slugs and more than three
+  tags per answer. The prompt tells the model to skip religion, politics,
+  health, sexuality, immigration status and personal finances. Behind it, code
+  drops any tag whose wording names such a matter outright ("sexual
+  orientation", "visa status", "credit card debt"). That check uses whole
+  phrases, so an interest that merely contains such a word ("Depression
+  glass", "behavioral finance") keeps its tag.
 - **Matching:** `matching/engine.py`. Pure code, no model. A pair needs one
   tag that is public for both people. The score is the rarity of that tag
   across the community, plus half credit for further shared tags, then small
@@ -25,9 +30,12 @@ is stored.
   repeated topic, no match last time). The whole pool is paired at once with
   maximum-weight matching so the total score is highest. The model never
   chooses who is matched.
-- **Hints:** `matching/hints.py`. The model sees only the tag label and writes
-  one riddle and one suggested activity. Code rejects a hint that contains a
-  telling word from the label and falls back to a neutral line.
+- **Hints:** `matching/hints.py`. The model sees only the tag label, together
+  with the words from it that would give the interest away, and writes one
+  riddle and one suggested activity. Code checks both lines for those words. A
+  line that fails is requested once more, naming the words it used. A hint that
+  still fails falls back to a neutral line; a failed activity alone is replaced
+  by a neutral activity and the hint is kept.
 - **Failure handling:** `matching/llm.py` turns timeouts, HTTP errors and
   malformed output into one error type. A failed tagging call stores nothing
   and the answer is retried later; a failed hint call uses the neutral line
@@ -43,6 +51,10 @@ is stored.
   and reused for the next, and an answer about church produced no tag. The
   drop then paired the two jugglers (one teaches, one wants to learn) and the
   model wrote their hint without naming the interest.
+- **Hints measured live (December 2, 2026):** two sets of 20 interests with
+  no stored hint. Without the give-away words, 12 and 9 of 20 hints passed the
+  leak check and the rest fell back to the neutral line; with them, all 20
+  passed in both sets. Single runs, so a snapshot.
 - **See it working:** sign in as the organizer, open `/staff/drops/`, and run
   this week's matching. The detail page lists each pair, the shared interest,
   the score parts and the hint. Sign in as `demo-alex` to see the match card
@@ -52,9 +64,11 @@ is stored.
 
 ### 2. An evaluation set run like tests
 
-`matching/evals/tagging_cases.json` holds 23 cases in three groups: two
+`matching/evals/tagging_cases.json` holds 37 cases in four groups: two
 wordings that must land on one tag, two related interests that must stay
-separate, and sensitive or empty answers that must produce no tag.
+separate, sensitive or empty answers that must produce no tag, and interests
+that only sound sensitive ("Photography from the Great Depression") and must
+keep their tag.
 
 - **Implementation and PR:** `matching/evaluation.py`,
   `matching/evals/tagging_cases.json`, and
@@ -63,8 +77,11 @@ separate, and sensitive or empty answers that must produce no tag.
 - **Run against the real model:** `python manage.py eval_tagging`. It prints
   each case, the pass rate, and exits with an error below 80%
   (`--min-score` changes the bar).
-- **Latest live run (December 1, 2026):** 23 of 23 cases passed with
-  `openai/gpt-4o-mini` in about 47 seconds. One run, so treat it as a
+- **Latest live run (December 2, 2026):** 36 of 37 cases passed with
+  `openai/gpt-4o-mini`, in two runs. The one failure is a keep case the model
+  itself left untagged ("The 2008 financial crisis and how it unfolded"). The
+  keep group is what the set was extended for: with the earlier single-word
+  filter those ten cases scored 1 of 10, and now score 9 of 10. Treat it as a
   snapshot; model output can vary between runs.
 - **Harness:** `matching/evaluation.py`. The unit tests run the same harness
   with a fake model, including one that passes every case and one that fails
