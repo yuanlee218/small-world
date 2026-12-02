@@ -15,21 +15,21 @@
     <span class="badge">One connection at a time</span>
   </div>
   <ol class="step-list" aria-label="Your next steps">
-    <li class="{% if not form.instance.answer %} active {% endif %}">
+    <li class="{% if not has_answers %} active {% endif %}">
       <span class="step-number">1</span>
       <div>
         <strong>Share an interest</strong>
         <small>Something that feels like you</small>
       </div>
     </li>
-    <li class="{% if form.instance.answer and not joined %} active {% endif %}">
+    <li class="{% if has_answers and not joined %} active {% endif %}">
       <span class="step-number">2</span>
       <div>
         <strong>Join a weekly drop</strong>
         <small>Choose to take part</small>
       </div>
     </li>
-    <li class="{% if joined and form.instance.answer %} active {% endif %}">
+    <li class="{% if joined and has_answers %} active {% endif %}">
       <span class="step-number">3</span>
       <div>
         <strong>Meet your classmate</strong>
@@ -38,6 +38,9 @@
     </li>
   </ol>
   <div class="grid">
+    {% if questionnaire_enabled %}
+    <section class="card" id="interests"><div class="card-header"><h2>Your interests</h2><span class="badge">{{ saved_answer_count }} answered</span></div><div class="card-body"><p>Choose at least two questions about the specific things you enjoy. Set privacy for each answer and tell us which classmates you already know.</p></div><div class="card-footer"><a class="button" href="{% url 'questionnaire' %}">Edit your questionnaire</a></div></section>
+    {% else %}
     <section class="card" id="interests">
       <div class="card-header">
         <h2>Your interests</h2>
@@ -70,6 +73,7 @@
         </div>
       </form>
     </section>
+    {% endif %}
     <aside class="stack">
       <section class="card {% if joined %} card-selected {% endif %}">
         <div class="card-header">

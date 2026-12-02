@@ -1,5 +1,7 @@
 # Small World matching and interaction contract v1
 
+Questionnaire v2 follow-up: see [the new school-based questionnaire and policy handoff](questionnaire-v2/README.md). V1 stays active until the v2 backend is implemented and users save under the new policy.
+
 Status: **proposed integration contract**, prepared by Part 2 on December 1, 2026. The routes, importers, matching job and persistence below are **not implemented by this document**. Existing working routes remain `/dashboard` and `/weekly-drop/`. Existing frontend adapter: `smallworld/ui.py`; component: `smallworld/templates/components/match_card.html`.
 
 ## Ownership and order of work

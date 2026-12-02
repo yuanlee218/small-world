@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Your interests · Small World{% endblock %}
+{% block content %}
+  <a class="back" href="{% url 'dashboard' %}">← Back to dashboard</a>
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">Your interests · Your next connection</p>
+      <h1>A little about you.<br>
+        <em>Something in common.</em>
+      </h1>
+      <p class="lede">Choose any two or more questions. Specific names, places and activities help us find a better connection. Each answer can be up to 200 characters.</p>
+    </div>
+  </div>
+  {% if preview %}<div class="notice">Development preview · This form validates your input but does not save it or change your current profile. The new privacy policy below applies when the updated backend is enabled.</div>{% endif %}
+  {% if validated %}<div class="notice success" role="status">Preview checked successfully. Nothing was saved.</div>{% endif %}
+  <form method="post" id="questionnaire-form" data-questionnaire>
+    {% csrf_token %}
+    {% if questionnaire_form.errors %}<div class="notice" role="alert" tabindex="-1">
+      <strong>Please check your questionnaire.</strong>{{ questionnaire_form.non_field_errors }}<ul>{% for field in questionnaire_form %}{% if field.errors %}<li>
+        <a href="#{{ field.id_for_label }}">{{ field.label }}: {{ field.errors|striptags }}</a>
+      </li>{% endif %}{% endfor %}</ul>
+    </div>{% endif %}
+    <div class="questionnaire-grid">
+      <div>
+        <section class="card">
+          <div class="card-header">
+            <h2>Your class</h2>
+            <span class="badge">01</span>
+          </div>
+          <div class="card-body form-columns">
+            <div class="field">
+              <label for="{{ questionnaire_form.school.id_for_label }}">{{ questionnaire_form.school.label }}</label>{{ questionnaire_form.school }}{{ questionnaire_form.school.errors }}</div>
+            <div class="field">
+              <label for="{{ questionnaire_form.class_year.id_for_label }}">{{ questionnaire_form.class_year.label }}</label>{{ questionnaire_form.class_year }}{{ questionnaire_form.class_year.errors }}</div>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-header">
+            <h2>Your interests</h2>
+            <span class="badge" data-answer-progress aria-live="polite">Choose at least 2</span>
+          </div>
+          <div class="card-body">
+            <p class="section-copy">Answer the questions that feel like you. You can leave the others blank.</p>
+            {% for row in rows %}<fieldset class="question-row">
+              <legend>
+                <span class="question-number">{{ row.number }}</span>{{ row.answer.label }}</legend>
+              <label class="sr-only" for="{{ row.answer.id_for_label }}">{{ row.answer.label }}</label>{{ row.answer }}<div class="field-meta">
+                <p class="help" id="{{ row.answer.id_for_label }}_help">Be specific. A name or an activity is a great start.</p>
+                <span class="help" data-count-for="{{ row.answer.id_for_label }}">{{ row.answer.value|default:''|length }} / 200</span>
+              </div>
+              <div id="{{ row.answer.id_for_label }}_errors">{{ row.answer.errors }}</div>
+              <div class="privacy-row">{{ row.private }}<div>
+                <label for="{{ row.private.id_for_label }}">{{ row.private.label }}</label>
+                <p id="{{ row.private.id_for_label }}_help">Helps us find your match, but is never shown to classmates or used for conversation hints or reveals.</p>
+              </div>
+              </div>
+            </fieldset>{% endfor %}
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-header">
+            <h2>People you already know</h2>
+            <span class="badge">Optional</span>
+          </div>
+          <div class="card-body">
+            <div class="field">
+              <label for="{{ questionnaire_form.known_classmates.id_for_label }}">{{ questionnaire_form.known_classmates.label }}</label>{{ questionnaire_form.known_classmates }}<p class="help">{{ questionnaire_form.known_classmates.help_text }}</p>{{ questionnaire_form.known_classmates.errors }}</div>
+          </div>
+        </section>
+        <div class="card-footer">
+          <button type="submit">{% if preview %}Check preview answers{% else %}Save questionnaire{% endif %}</button>
+          <span class="help">You can edit your answers anytime.</span>
+        </div>
+      </div>
+      <aside class="questionnaire-note">
+        <p class="eyebrow">How your answers are used</p>
+        <h2>Specific interests.<br>
+          <em>Better introductions.</em>
+        </h2>
+        <ul class="list">
+          <li>Your answers may be processed by AI to find matching interests.</li>
+          <li>Private answers can improve your match score. Private means hidden from classmates, not excluded from matching.</li>
+          <li>Every pair must share at least one public interest. Only that public interest can be used for the hint and reveal.</li>
+          <li>If all your answers are private, we can’t find an eligible match for you.</li>
+          <li>School and graduation year can help us connect classmates who are less likely to know each other.</li>
+        </ul>
+        <p class="help">Saving your questionnaire does not sign you up for a drop. Join each week when you want to take part.</p>
+      </aside>
+    </div>
+  </form>
+  <script src="{% static 'smallworld/questionnaire.js' %}" defer>
+  </script>
+{% endblock %}

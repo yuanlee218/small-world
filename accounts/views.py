@@ -9,12 +9,26 @@ from .forms import ProfileAnswerForm
 from .models import ProfileAnswer
 from drops.models import WeeklyOptIn
 from drops.views import upcoming_drop
+from .questionnaire import get_questionnaire_backend
 
 
 @never_cache
 @login_required
 @require_http_methods(["GET", "POST"])
 def dashboard(request):
+    backend = get_questionnaire_backend()
+    if backend is not None:
+        if request.method == "POST":
+            messages.info(request, "Please use the updated questionnaire to save your interests.")
+            return redirect("questionnaire")
+        profile = backend.load(request.user)
+        answered = sum(bool(answer["text"].strip()) for answer in profile.get("answers", []))
+        cutoff = upcoming_drop(timezone.now())
+        return render(request, "dashboard.html", {
+            "questionnaire_enabled": True, "saved_answer_count": answered,
+            "has_answers": answered >= 2, "cutoff": cutoff,
+            "joined": WeeklyOptIn.objects.filter(student=request.user, drop_date=cutoff.date()).exists(),
+        })
     profile_answer, _ = ProfileAnswer.objects.get_or_create(
         user=request.user,
         defaults={"answer": ""},
@@ -39,6 +53,7 @@ def dashboard(request):
     cutoff = upcoming_drop(timezone.now())
     return render(request, "dashboard.html", {
         "form": form,
+        "has_answers": bool(profile_answer.answer),
         "cutoff": cutoff,
         "joined": WeeklyOptIn.objects.filter(student=request.user, drop_date=cutoff.date()).exists(),
     })
