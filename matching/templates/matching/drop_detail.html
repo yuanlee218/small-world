@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Organizer · Drop {{ run.drop_date|date:"M j" }} · Small World{% endblock %}
+{% block content %}
+  <a class="back" href="{% url 'staff-drops' %}">← All drops</a>
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">Organizer only · never shown to students</p>
+      <h1>Drop of <em>{{ run.drop_date|date:"F j" }}</em></h1>
+      <p class="lede">{{ run.pair_count }} pairs from {{ run.eligible_count }} eligible of {{ run.pool_size }} signed up · {{ run.status }} · {{ run.algorithm_version }}</p>
+    </div>
+  </div>
+  <section class="card">
+    <div class="card-header"><h2>Pairs, strongest first</h2></div>
+    <div class="card-body" style="overflow-x:auto">
+      {% if rows %}
+        <table style="width:100%;border-collapse:collapse;text-align:left;font-size:14px">
+          <thead><tr><th>Pair</th><th>Shared interest</th><th>Score</th><th>Why</th><th>Hint shown</th></tr></thead>
+          <tbody>
+            {% for row in rows %}
+              <tr style="border-top:1px solid #11110f29;vertical-align:top">
+                <td style="padding:8px 8px 8px 0">{{ row.a }}<br>{{ row.b }}</td>
+                <td style="padding:8px">{{ row.interest }}{% if row.complementary %}<br><span class="badge">teach ↔ learn</span>{% endif %}</td>
+                <td style="padding:8px">{{ row.score|floatformat:2 }}</td>
+                <td style="padding:8px">{{ row.shared_public }} public{% if row.shared_private %}, {{ row.shared_private }} private{% endif %} shared
+                  {% for name, factor in row.multipliers.items %}<br>{{ name }} ×{{ factor }}{% endfor %}</td>
+                <td style="padding:8px">{{ row.hint }}{% if row.activity %}<br><em>{{ row.activity }}</em>{% endif %}{% if row.hint_source == 'fallback' %}<br><span class="badge">generic hint</span>{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p>No pairs were found for this drop.</p>
+      {% endif %}
+    </div>
+  </section>
+  <section class="card" style="margin-top:24px">
+    <div class="card-header"><h2>No match this week</h2><span class="badge">{{ unmatched|length }}</span></div>
+    <div class="card-body"><p>{{ unmatched|join:", "|default:"Everyone who signed up was paired." }}</p>
+      <p class="help">They are favored in the next drop they join.</p></div>
+  </section>
+{% endblock %}

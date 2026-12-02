@@ -1,0 +1,69 @@
+# Part 1 交接：标签生成 + 匹配后端（Hugo）
+
+分支 `hugo/tags-matching`，建在 Olivia 的 `shawy/questionnaire-v2-ui`（#15）之上。
+**合并顺序：#14 → #15 → 本分支。**
+
+## 这次做了什么
+
+- 多题问卷的真实存储：`accounts/questionnaire_backend.py` 实现了 `load` / `save`，新问卷默认启用。
+- 标签生成：保存问卷后调用 OpenRouter，把回答变成标签，同义说法合并到同一个标签。
+- 匹配：按共同标签的稀有度打分，全池一次配完。规则和权重集中在 `matching/engine.py` 的 `Weights`。
+- 谜面和建议活动：只把标签发给模型，代码检查不泄露答案，失败时用通用句子。
+- 管理员手动触发：`/staff/drops/`，只有 staff 账号能进。
+- 假数据：`seed` 会建 200 个虚构学生和 4 个命名演示账号，不调用模型。
+- 第 8 道题：在 `teach` 后面加了 `learn`（Something I've always wanted to learn…），用于「能教 ↔ 想学」互补加分。
+
+## 已定的规则
+
+| 规则 | 说明 |
+| --- | --- |
+| 配对资格 | 两人必须至少有一个**公开**的共同具体标签 |
+| 私密回答 | v2 下可参与打标签和加分（按半分），永不作为谜面或揭晓内容；旧政策下的私密回答完全不参与 |
+| 稀有度 | 基数是全体有标签的用户，不是当周报名的人 |
+| 多个共同标签 | 最高分的全计，其余最多两个各计一半 |
+| 互补 | 一方「能教」、另一方「想学」同一标签，该标签分数 ×1.25 |
+| 不同学院 / 同学院不同年级 | 总分 ×1.10 / ×1.05 |
+| 共同熟人 | 两人的已认识名单重合越多，总分越低，最多 −15% |
+| 话题重复 | 优先换一个没用过的共同标签；换不了则 ×0.80 |
+| 上次落单 | 总分 ×1.15 |
+| 已认识的同学 | 任一方填了对方邮箱就不配 |
+| 每人每周 | 最多一个配对；同一周重复运行不改变结果 |
+
+## 给 Yuan（Part 3）
+
+1. 配对表是 `matching.models.Match`。请在它上面加每人的决定和确认记录（例如 `MatchParticipant`），不要改 `Match` 已有字段。对外用 `public_id`，不要暴露数据库 id。
+2. 现在 `matching/cards.py:match_card_for` 只给出 `waiting` / `matched` / `no_match`，按钮是禁用的。你接手后在这里换成真实状态并传入 `action_url`。
+3. 展示谜面或揭晓前请调用 `match.shared_interest_available()`；为假时说明有人把回答改成了私密或改了内容，不能再展示。揭晓文字用 `match.reveal_text()`。
+4. **重配规则待你的数据**：约定是「已揭晓或任一方跳过的永不再配；都接受但没见成的可以再配」。跳过和确认记录在你那边，所以现在暂时是「配过就不再配」。你的表建好后告诉 Hugo，改 `matching/services.py:blocked_pairs` 一处即可。
+5. 「见面后评价」归你。做完后把字段告诉 Hugo，用来补行为数据回流（放鸽子降权等）。
+6. 周三晚 8 点自动运行是否要做、谁来配置，待定。命令已经有了：`python manage.py run_drop`。
+
+## 给 Olivia（Part 2）
+
+1. `learn` 这道题是后端在 `settings.SMALL_WORLD_QUESTIONS` 里加的，放在 `teach` 后面，页面不用改。措辞和顺序你可以随时调，只要 key 不变。
+2. 配过就永不再配，比你约定里「只排除已揭晓」更严格，见上面第 4 条。
+3. **宽主题配对**：按你的约定，第一版只按具体标签配。标签上已经存了一层宽主题，匹配里有一个默认关闭的开关 `SMALL_WORLD_THEME_MATCHING`。想请你定：是否放开、多宽算宽、标准是什么。背景是朋友试用时人少，具体标签很难撞上。
+4. 配对卡上现在把建议活动接在谜面后面显示（"… Idea: …"）。如果想单独排版，卡片需要多一个字段。
+5. 邮箱别名（netid@ 和 first.last@）目前无法识别成同一个人，只按账号邮箱精确匹配；认不出的邮箱会保留，每次配对前重试。
+
+## 给 Doris（Part 4）
+
+1. **Render 环境变量**（staging 和 production 都要加）：
+   - `OPENROUTER_API_KEY`：没有它，新回答不会被打标签，新标签只有通用谜面。
+   - `ORGANIZER_PASSWORD`：有它 seed 才会创建管理员账号 `organizer`。提交作业时把这个账号写进 grader notes。
+   - `DEMO_PASSWORD`（可选）：让 `demo-alex`、`demo-sam`、`demo-jamie`、`demo-robin` 可以登录，用于双账号演示。
+2. `requirements.txt` 新增了 `networkx`；`start.sh` 给 gunicorn 加了 `--timeout 120`，因为手动配对时要等模型返回。
+3. 双账号演示路径：管理员登录 → `/staff/drops/` → 运行本周配对 → 用 `demo-alex` 和 `demo-sam` 分别登录看配对卡。这两人的回答措辞不同（"repair old film cameras" / "restore vintage analog cameras"），归到同一个标签并配成一对。每次 seed 都会确保四个命名演示账号报名即将到来的一周；`demo-robin` 的回答全部私密，会显示「本周无配对」。
+4. 假数据目录已扩展到 63 个兴趣，包含更多长尾主题和更自然的回答变体，位置在 `matching/demo_catalog.py`。标签、谜面和活动均预先写好，seed 不调用模型。固定样例中 200 人、557 条回答有 164 种不同文本；75% 报名时仍几乎人人能配上，所以它只能用于演示和测试，不能预测真实试点覆盖率。目录变更不会覆盖 staging 上已存在的 `sw-demo-*` 资料；不要为刷新数据删除 staging 数据。
+5. `docs/mgt656/technical.md` 已补充假数据说明、Render 环境变量要求和 PostgreSQL staging 检查清单。
+6. PostgreSQL 上还没验证过；本地 SQLite 全套自动测试通过。部署到 staging 后仍需 Doris 按技术文档跑完整流程。
+
+## 命令
+
+```sh
+python manage.py seed                 # 账号 + 假数据，可重复运行
+python manage.py run_drop             # 运行即将到来的那一期配对
+python manage.py tag_answers          # 给还没打标签的回答补标签
+python manage.py eval_tagging         # 用真实模型跑标签评测集
+python manage.py export_matches 2026-12-02   # 按约定的 matches_output.csv 表头导出（后端私有数据）
+```

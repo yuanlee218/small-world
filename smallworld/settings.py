@@ -1,9 +1,21 @@
 import os
+import sys
 from pathlib import Path
 
 import dj_database_url
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Local development only: read KEY=value lines from an untracked .env file.
+# Deployed environments set real environment variables instead.
+_env_file = BASE_DIR / ".env"
+if _env_file.exists():
+    for _line in _env_file.read_text().splitlines():
+        _line = _line.strip()
+        if _line and not _line.startswith("#") and "=" in _line:
+            _key, _value = _line.split("=", 1)
+            os.environ.setdefault(_key.strip(), _value.strip().strip("'\""))
+
 DEBUG = os.getenv("DJANGO_DEBUG") == "1"
 SECRET_KEY = "local-development-only" if DEBUG else os.environ["SECRET_KEY"]
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", *os.getenv("ALLOWED_HOSTS", "").split()]
@@ -19,6 +31,7 @@ INSTALLED_APPS = [
     "accounts",
     "drops",
     "experiment",
+    "matching",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -69,3 +82,34 @@ TEAM_MEMBERS = os.getenv("TEAM_MEMBERS", "").split() or [
     "Olivia Qi",
     "Doris Zhang",
 ]
+
+# Questionnaire storage. Set the environment variable to an empty string to
+# fall back to the legacy single-answer page.
+SMALL_WORLD_QUESTIONNAIRE_BACKEND = os.getenv(
+    "SMALL_WORLD_QUESTIONNAIRE_BACKEND",
+    "accounts.questionnaire_backend.QuestionnaireBackend",
+)
+# (key, question, placeholder). Keys are stored; wording and order are free
+# to change. Answers to "teach" and "learn" drive complementary matching.
+SMALL_WORLD_QUESTIONS = (
+    ("niche_topic", "A niche topic I could talk about for 30 minutes…", "For example, the history of Japanese jazz records"),
+    ("teach", "Something I could teach you in 20 minutes…", "For example, developing black-and-white film"),
+    ("learn", "Something I've always wanted to learn…", "For example, how to serve in tennis"),
+    ("childhood", "As a kid, I was obsessed with…", "For example, identifying every bird in my neighborhood"),
+    ("collect", "Something I collect or hoard…", "For example, vintage transit maps"),
+    ("replay", "I keep rewatching, rereading, or replaying…", "Name a film, book, show, game or piece of music"),
+    ("place", "A place I've lived that I still miss…", "Name the place and one specific thing you miss"),
+    ("weekend", "My most unusual weekend ritual…", "For example, repairing old mechanical clocks"),
+)
+
+# AI: every LLM call goes through OpenRouter from the server.
+OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "")
+if "test" in sys.argv[1:2]:
+    # Tests must never reach the real model, even when a developer has a key set.
+    OPENROUTER_API_KEY = ""
+OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "openai/gpt-4o-mini")
+# Tag a questionnaire right after it is saved. Leftovers are tagged at drop time.
+SMALL_WORLD_TAG_ON_SAVE = os.getenv("SMALL_WORLD_TAG_ON_SAVE", "1") == "1"
+# Off: a pair must share one specific tag. On: a shared broad theme also counts,
+# at a reduced score. Kept off until the team agrees what "broad" means.
+SMALL_WORLD_THEME_MATCHING = os.getenv("SMALL_WORLD_THEME_MATCHING", "0") == "1"

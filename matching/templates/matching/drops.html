@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Organizer · Weekly drops · Small World{% endblock %}
+{% block content %}
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">Organizer only</p>
+      <h1>Weekly <em>drops</em></h1>
+      <p class="lede">Run this week’s matching by hand. Each drop can be matched once; running it again changes nothing.</p>
+    </div>
+  </div>
+  {% if not llm_ready %}
+    <div class="notice">No OpenRouter key is configured. Matching still works, but new answers will not be tagged and new interests get a generic hint.</div>
+  {% endif %}
+  <section class="card">
+    <div class="card-header">
+      <h2>Drop of {{ drop_date|date:"l, F j" }}</h2>
+      <span class="badge {% if current_run.status == 'complete' %}badge-green{% endif %}">
+        {% if current_run.status == 'complete' %}Matched{% elif current_run %}In progress{% else %}Not matched yet{% endif %}
+      </span>
+    </div>
+    <div class="card-body">
+      <p><strong>{{ pool_size }}</strong> signed up · <strong>{{ eligible_count }}</strong> have a public, tagged interest and can be matched · <strong>{{ community }}</strong> people with tags across the community.</p>
+      <p class="help">Students without a public tagged interest stay in the pool but cannot be paired.</p>
+    </div>
+    <div class="card-footer actions">
+      {% if current_run.status == 'complete' %}
+        <a class="button" href="{% url 'staff-drop-detail' drop_date=drop_date|date:'Y-m-d' %}">See the pairs</a>
+      {% else %}
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="drop_date" value="{{ drop_date|date:'Y-m-d' }}">
+          <button type="submit">Run this week’s matching now</button>
+        </form>
+      {% endif %}
+    </div>
+  </section>
+  {% if runs %}
+    <section class="card" style="margin-top:24px">
+      <div class="card-header"><h2>Past runs</h2></div>
+      <div class="card-body" style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;text-align:left">
+          <thead><tr><th>Drop</th><th>Status</th><th>Signed up</th><th>Eligible</th><th>Pairs</th><th></th></tr></thead>
+          <tbody>
+            {% for run in runs %}
+              <tr>
+                <td>{{ run.drop_date|date:"M j, Y" }}</td><td>{{ run.status }}</td>
+                <td>{{ run.pool_size }}</td><td>{{ run.eligible_count }}</td><td>{{ run.pair_count }}</td>
+                <td><a href="{% url 'staff-drop-detail' drop_date=run.drop_date|date:'Y-m-d' %}">Details</a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}

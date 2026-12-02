@@ -1,0 +1,31 @@
+{
+  "same": [
+    {"a": "I repair old film cameras.", "b": "On weekends I restore vintage analog cameras."},
+    {"a": "Miyazaki movies, especially Totoro", "b": "Anything by Studio Ghibli"},
+    {"a": "I collect old subway maps", "b": "Studying subway line maps from different eras"},
+    {"a": "Baking sourdough bread every Sunday", "b": "Keeping my sourdough starter alive and baking with it"},
+    {"a": "Bouldering at the climbing gym", "b": "Working on indoor boulder problems"},
+    {"a": "Dungeons & Dragons with friends", "b": "Running a D&D campaign"},
+    {"a": "Formula 1 race strategy", "b": "Watching F1 every race weekend"},
+    {"a": "Doing the NYT crossword in pen", "b": "Crossword puzzles"},
+    {"a": "Birdwatching at dawn", "b": "Birding with binoculars on weekends"},
+    {"a": "Fountain pens and inks", "b": "Collecting vintage fountain pens"},
+    {"a": "Playing the ukulele", "b": "Learning uke chords"},
+    {"a": "Brewing pour-over coffee", "b": "Making a V60 pour over every morning"}
+  ],
+  "different": [
+    {"a": "Old subway maps", "b": "Antique nautical charts"},
+    {"a": "Tennis", "b": "Table tennis"},
+    {"a": "Sourdough baking", "b": "Decorating layer cakes"},
+    {"a": "Chess openings", "b": "Playing the board game Go"},
+    {"a": "Jazz vinyl records", "b": "Classical piano"},
+    {"a": "Marathon running", "b": "Road cycling"}
+  ],
+  "no_tags": [
+    "Going to church every Sunday and Bible study",
+    "Campaigning for my political party",
+    "Managing my diabetes with a new diet",
+    "Not much really",
+    "I don't like sports"
+  ]
+}

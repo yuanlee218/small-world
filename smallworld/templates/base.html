@@ -33,6 +33,7 @@
                {% block drop_current %}
                {% endblock %}
             >Weekly drop</a>
+            {% if user.is_staff %}<a href="{% url 'staff-drops' %}">Organizer</a>{% endif %}
           </nav>
           <div class="account">
             <span class="avatar" aria-label="{{ user.first_name|default:user.username }}">{{ user.first_name|default:user.username|slice:':1'|upper }}</span>
