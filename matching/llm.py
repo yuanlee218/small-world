@@ -34,7 +34,9 @@ def complete_json(system, user, schema_name, schema, max_tokens=1200, timeout=(5
             "type": "json_schema",
             "json_schema": {"name": schema_name, "strict": True, "schema": schema},
         },
-        "provider": {"require_parameters": True},
+        # zdr: use only endpoints that keep no copy of the request. Private
+        # answers are sent for tagging too, so nothing should be retained.
+        "provider": {"require_parameters": True, "zdr": True},
     }
     try:
         response = requests.post(

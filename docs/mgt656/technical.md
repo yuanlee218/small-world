@@ -11,7 +11,8 @@ permissions. Each links to its implementation and a way to see it working.
 Free-text questionnaire answers become canonical interest tags, and those tags
 decide who is matched. The model is called through OpenRouter from the server
 with a strict JSON schema, and code validates everything it returns before it
-is stored.
+is stored. Requests are routed only to endpoints with zero data retention,
+because private answers are tagged too.
 
 - **Tagging:** `matching/tagging.py`. The model receives a student's answers
   plus the existing tag list and must reuse an existing tag for a synonym

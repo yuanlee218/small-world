@@ -774,4 +774,6 @@ class LLMClientTests(SimpleTestCase):
         good = Response({"choices": [{"finish_reason": "stop", "message": {"content": '{"ok": true}'}}]})
         with patch("matching.llm.requests.post", return_value=good) as post:
             self.assertEqual(llm.complete_json("s", "u", "n", {}), {"ok": True})
-        self.assertEqual(post.call_args.kwargs["json"]["response_format"]["type"], "json_schema")
+        sent = post.call_args.kwargs["json"]
+        self.assertEqual(sent["response_format"]["type"], "json_schema")
+        self.assertEqual(sent["provider"], {"require_parameters": True, "zdr": True})
