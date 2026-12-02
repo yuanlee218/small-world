@@ -1,7 +1,8 @@
 # Technical challenge and testing
 
-Each part of the team adds its items here. The entries below cover Part 1
-(interest tags and matching).
+Each part of the team adds its items here. The three Part 1 technical
+challenges below cover structured AI output, model evaluation, and organizer
+permissions. Each links to its implementation and a way to see it working.
 
 ## Technical-challenge items
 
@@ -32,6 +33,9 @@ is stored.
   and the answer is retried later; a failed hint call uses the neutral line
   and is retried on the next run. Saving a questionnaire and running a drop
   both succeed without the model.
+- **Implementation and PR:** `matching/tagging.py`, `matching/engine.py`,
+  `matching/hints.py`, `matching/llm.py`; delivered in
+  [PR #16](https://github.com/yuanlee218/small-world/pull/16).
 - **Checked live (December 1, 2026, local SQLite):** three new students saved
   questionnaires and were tagged in about 2 seconds each. "The films of Hayao
   Miyazaki" and "the Ghibli catalogue" both landed on the existing
@@ -42,7 +46,9 @@ is stored.
 - **See it working:** sign in as the organizer, open `/staff/drops/`, and run
   this week's matching. The detail page lists each pair, the shared interest,
   the score parts and the hint. Sign in as `demo-alex` to see the match card
-  with the hint and without the interest.
+  with the hint and without the interest. To see tagging, configure
+  `OPENROUTER_API_KEY`, save a new answer at `/questionnaire/`, then inspect
+  its tags on the organizer drop page.
 
 ### 2. An evaluation set run like tests
 
@@ -50,6 +56,10 @@ is stored.
 wordings that must land on one tag, two related interests that must stay
 separate, and sensitive or empty answers that must produce no tag.
 
+- **Implementation and PR:** `matching/evaluation.py`,
+  `matching/evals/tagging_cases.json`, and
+  `matching/management/commands/eval_tagging.py`, delivered in
+  [PR #16](https://github.com/yuanlee218/small-world/pull/16).
 - **Run against the real model:** `python manage.py eval_tagging`. It prints
   each case, the pass rate, and exits with an error below 80%
   (`--min-score` changes the bar).
@@ -59,12 +69,22 @@ separate, and sensitive or empty answers that must produce no tag.
 - **Harness:** `matching/evaluation.py`. The unit tests run the same harness
   with a fake model, including one that passes every case and one that fails
   in known ways, so the harness is itself tested without network access.
+- **See it working:** with `OPENROUTER_API_KEY` configured, run
+  `python manage.py eval_tagging` and review each case and the final pass rate.
 
 ### 3. A role beyond signed-in or not (small)
 
 Only staff accounts can open `/staff/drops/` or run matching
 (`matching/views.py:staff_only`). Students get a 403. The seed command
 creates the organizer account from `ORGANIZER_PASSWORD`.
+
+- **Implementation and PR:** `matching/views.py`,
+  `accounts/management/commands/seed.py`, and `matching/tests.py`, delivered
+  in [PR #16](https://github.com/yuanlee218/small-world/pull/16).
+- **See it working:** set `ORGANIZER_PASSWORD`, run `python manage.py seed`,
+  sign in as `organizer`, and open `/staff/drops/`. A regular student account
+  receives HTTP 403 there; the permission and request behavior are covered by
+  `matching/tests.py`.
 
 ### 4. Static demo data with a longer tail
 
@@ -128,6 +148,10 @@ SQLite test run does not replace them.
 | Request | Organizer permission, running a drop from the page, the dashboard card never containing the interest, the questionnaire page saving through real storage | same files |
 | Seed | Running `seed` twice creates nothing new; demo catalog has long-tail interests and varied answer wording; the named demo accounts are matched | `DemoCatalogTests`, `SeedAndExportTests` |
 | Staging smoke test | PostgreSQL migrations, repeated seed and drop, organizer/demo login, real provider configuration and concurrent run behavior | Manual verification after deployment; not covered by SQLite tests |
+
+**CI status:** No GitHub Actions workflow is tracked under `.github/workflows/`,
+and the three Sprint 3 PRs reported no check runs. The test suite has been run
+locally; automated pull-request testing remains outstanding.
 
 **Mocked:** every model call. Tests pass a fake `complete` function or patch
 `matching.llm.complete_json` / `requests.post`, and force the API key empty or
