@@ -17,12 +17,15 @@ is stored.
   plus the existing tag list and must reuse an existing tag for a synonym
   ("Miyazaki movies" and "Studio Ghibli films" are one tag). Code rejects
   unknown question keys, duplicate tags, invented slugs and more than three
-  tags per answer. The prompt tells the model to skip religion, politics,
-  health, sexuality, immigration status and personal finances. Behind it, code
-  drops any tag whose wording names such a matter outright ("sexual
-  orientation", "visa status", "credit card debt"). That check uses whole
-  phrases, so an interest that merely contains such a word ("Depression
-  glass", "behavioral finance") keeps its tag.
+  tags per answer. The prompt tells the model to skip anything that gives
+  away the person's own health, sexual orientation, immigration status or
+  money situation. Religion and politics may be tagged only as something the
+  person does or follows ("church choir", "campaign volunteering"), never as a
+  belief or identity. Behind the prompt, code drops any tag whose wording
+  names a private matter outright ("sexual orientation", "visa status",
+  "credit card debt", "my political views"). That check uses whole phrases, so
+  an interest that merely contains such a word ("Depression glass",
+  "behavioral finance") keeps its tag.
 - **Matching:** `matching/engine.py`. Pure code, no model. A pair needs one
   tag that is public for both people. The score is the rarity of that tag
   across the community, plus half credit for further shared tags, then small

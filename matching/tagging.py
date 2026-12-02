@@ -41,7 +41,7 @@ Rules:
 4. A new label is lower-case English, 1 to 5 words, naming the subject itself. Drop generic verbs such as collecting, watching, reading, studying or liking. Keep the activity only when the activity is the point ("film camera repair", "bread baking").
 5. "theme" is a broader category of 1 to 3 lower-case words that related interests would share ("maps", "film photography", "racket sports").
 6. "raw_tag" is the person's own wording for that interest, copied or lightly trimmed from the answer.
-7. Never create a tag about religion, politics, health or medical conditions, sexuality, immigration status, or finances, even if the answer mentions them. Skip that part of the answer.
+7. Never create a tag that gives away the person's own health or medical condition, sexual orientation or gender identity, immigration or visa status, or money situation (income, debt, hardship), even if the answer mentions it. Skip that part of the answer and keep the rest. Interests connected to religion or politics are allowed when they are something the person does or follows ("church choir", "campaign volunteering"); tag the activity or subject, never a belief or identity on its own.
 8. Do not invent interests, and do not tag something the person says they dislike or do not do. If an answer has no usable interest, return an empty "tags" list for it.
 
 Return one JSON object with an "answers" list holding exactly one entry per input answer, using the same "question_key"."""
@@ -81,18 +81,15 @@ OUTPUT_SCHEMA = {
 
 # A second line of defence behind rule 7 of the prompt, for the case where the
 # model returns a sensitive tag anyway. It holds whole phrases that name a
-# private matter outright. Single words ("depression", "republican", "hindu",
-# "finance") and passing mentions ("my church", "my salary") are left to the
-# model: they also turn up in ordinary interests, such as Depression glass,
-# Roman Republican coinage, or knitting hats for my church's winter drive.
+# private matter outright. Single words ("depression", "finance", "hindu") and
+# passing mentions ("my salary") are left to the model: they also turn up in
+# ordinary interests, such as Depression glass or behavioral finance.
 SENSITIVE_PHRASES = {
-    "religion": re.compile(
-        r"\b(my (faith|religion)|religious (belief\w*|faith)|bible study|"
-        r"going to (church|mass|mosque|synagogue|temple))\b"
-    ),
-    "politics": re.compile(
-        r"\b(my politic\w*|political (view\w*|belief\w*|affiliation\w*|party)|"
-        r"(democratic|republican|conservative|labou?r|communist) party)\b"
+    # Religion and politics may be tagged as something a person does ("church
+    # choir", "campaign volunteering"), but not as a statement of belief.
+    "belief": re.compile(
+        r"\b(my (faith|religion|politic\w*)|religious (belief\w*|faith)|"
+        r"political (view\w*|belief\w*|affiliation\w*))\b"
     ),
     "health": re.compile(
         r"\b(diagnosed with|mental illness\w*|(eating|anxiety) disorder\w*|panic attack\w*|"

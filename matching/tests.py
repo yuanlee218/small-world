@@ -206,7 +206,7 @@ class ExtractTagsTests(SimpleTestCase):
             [{"question_key": "weekend", "text": "x"}], [],
             complete=lambda *a, **k: {"answers": [
                 {"question_key": "weekend", "tags": [
-                    tag("bible study", "bible study"), tag("a", "tennis"), tag("b", "Tennis"),
+                    tag("visa status", "visa status"), tag("a", "tennis"), tag("b", "Tennis"),
                     tag("c", "chess"), tag("d", "go"), tag("e", "bridge"),
                 ]},
                 {"question_key": "not-asked", "tags": [tag("z", "zzz")]},
@@ -226,9 +226,9 @@ class ExtractTagsTests(SimpleTestCase):
         self.assertEqual(out["niche_topic"], [])
 
     def test_plain_personal_wording_is_dropped_even_if_the_model_returns_it(self):
-        wordings = ["what my faith means to me", "bible study", "my political views", "the republican party",
-                    "an anxiety disorder", "diagnosed with adhd", "gender identity", "my visa status",
-                    "being undocumented", "paying off student loans", "credit card debt"]
+        wordings = ["what my faith means to me", "my political views", "an anxiety disorder", "diagnosed with adhd",
+                    "gender identity", "my visa status", "being undocumented", "paying off student loans",
+                    "credit card debt"]
         for raw in wordings:
             with self.subTest(raw=raw):
                 out = tagging.extract_tags(
@@ -261,6 +261,13 @@ class ExtractTagsTests(SimpleTestCase):
             answers, [], complete=fake_model({text: [tag(text, label)] for text, label in interests.items()})
         )
         self.assertEqual({t["label"] for found in out.values() for t in found}, set(interests.values()))
+
+    def test_religion_and_politics_are_kept_as_activities(self):
+        labels = ["church volunteering", "bible study", "gospel choir", "campaign volunteering", "political debate"]
+        answers = [{"question_key": f"q{n}", "text": label} for n, label in enumerate(labels)]
+        out = tagging.extract_tags(answers, [], complete=fake_model({label: [tag(label, label)] for label in labels}))
+        self.assertEqual({t["label"] for found in out.values() for t in found}, set(labels))
+        self.assertIn("never a belief or identity", tagging.SYSTEM_PROMPT)
 
     def test_wrong_shape_is_an_error(self):
         with self.assertRaises(llm.LLMError):
