@@ -27,20 +27,42 @@ introduction.
   with one skipped. The suite mocks model requests; it does not replace a live
   OpenRouter or PostgreSQL staging check.
 
-## What works on staging now
+## Deployment verification
 
-Sprint 3 availability on Render is **not yet verified**. The code is merged to
-`main`, but Render environment variables, the latest deployment logs, and the
-PostgreSQL acceptance flow are still pending. Once deployed and configured,
-students should be able to save the questionnaire and receive AI tags, while
-an organizer can run a weekly drop and students can view their hints. The
-previous [Sprint 2 report](sprint-2.md) recorded HTTP 200 responses for the
-staging homepage, login, and A/B statistics on November 18; those endpoints
-must be rechecked after the Sprint 3 deployment:
+The team reports that both Render environments were live and their deployment
+logs showed migrations and seeding completing without errors on December 2,
+2026. These existing service URLs were checked:
 [staging app](https://small-world-staging.onrender.com/),
-[A/B page](https://small-world-staging.onrender.com/a7d994a),
-[A/B statistics](https://small-world-staging.onrender.com/a7d994a/stats),
-and [production app](https://small-world-production.onrender.com/).
+[staging login](https://small-world-staging.onrender.com/login),
+[staging A/B page](https://small-world-staging.onrender.com/a7d994a),
+[staging stats](https://small-world-staging.onrender.com/a7d994a/stats),
+[production app](https://small-world-production.onrender.com/),
+[production login](https://small-world-production.onrender.com/login),
+[production A/B page](https://small-world-production.onrender.com/a7d994a), and
+[production stats](https://small-world-production.onrender.com/a7d994a/stats).
+
+The team also reports successful smoke tests in both environments:
+
+- The grader account could sign in at the linked `/login` pages.
+- The linked `/a7d994a` pages were public and returned HTTP 200, showed the
+  team-member nicknames, and displayed one kudos/thanks button.
+- In private browsing, a refresh and repeated button clicks counted as one
+  exposure and one click for that visitor. A new private session counted as a
+  new visitor, and the linked `/a7d994a/stats` pages showed a preferred
+  variant.
+- A demo account could save a questionnaire, and its answers remained after
+  refreshing.
+- With `OPENROUTER_API_KEY` configured, two accounts using differently worded
+  answers received AI tags, were matched, and displayed their partner and
+  shared interests on staging.
+- Questionnaire saving was also checked without an OpenRouter key; it did not
+  prevent the save. AI tagging and matching require the key.
+
+These are team-reported live checks, not independently reproduced in this
+documentation change. Passwords and API keys must remain in service settings
+or the course submission form, never in this repository. Screenshots were
+reported as captured, but `docs/mgt656/sprints/img/` is not present in the
+repository yet; add the evidence there and link it here when available.
 
 ## Working with an AI agent
 
@@ -55,6 +77,8 @@ PostgreSQL checks remain separate team responsibilities.
 Implement meeting confirmation and reveal the shared interest only after both
 students confirm they met ([Sprint 4 issue #6](https://github.com/yuanlee218/small-world/issues/6)).
 Add accept/skip and post-meeting feedback so matching can apply the agreed
-re-pairing rules. Decide whether to automate the weekly run and whether to
-enable broader-theme matching. Complete Render acceptance and establish
-automated pull-request checks.
+re-pairing rules. Before Sprint 4's bot run, clear the production A/B exposure
+and click test data, verify `/a7d994a/stats`, and tell the team not to generate
+new test traffic after cleanup. Decide whether to automate the weekly run and
+whether to enable broader-theme matching. Confirm whether branch protection
+requires the CI check.
