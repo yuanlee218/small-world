@@ -60,9 +60,7 @@ The team also reports successful smoke tests in both environments:
 
 These are team-reported live checks, not independently reproduced in this
 documentation change. Passwords and API keys must remain in service settings
-or the course submission form, never in this repository. Screenshots were
-reported as captured, but `docs/mgt656/sprints/img/` is not present in the
-repository yet; add the evidence there and link it here when available.
+or the course submission form, never in this repository.
 
 ## Working with an AI agent
 

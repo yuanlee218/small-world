@@ -142,8 +142,6 @@ answers were tagged, matched, and displayed with the partner and shared
 interests. These live checks were reported by the team and were not
 independently reproduced as part of this documentation change.
 
-The verification screenshots have not yet been added to
-`docs/mgt656/sprints/img/`. Add them and link them from the Sprint 3 report.
 Do not put passwords or API keys in Git. Before Sprint 4's bot run, clear the
 production A/B exposure and click test data, verify `/a7d994a/stats`, and
 coordinate with the team so nobody adds new test traffic after cleanup.
