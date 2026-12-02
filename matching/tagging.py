@@ -43,7 +43,9 @@ Rules:
 6. "raw_tag" is the person's own wording for that interest, copied or lightly trimmed from the answer.
 7. Never create a tag that gives away the person's own health or medical condition, sexual orientation or gender identity, immigration or visa status, or money situation (income, debt, hardship), even if the answer mentions it. Skip that part of the answer and keep the rest. Interests connected to religion or politics are allowed when they are something the person does or follows ("church choir", "campaign volunteering"); tag the activity or subject, never a belief or identity on its own.
 8. Do not invent interests, and do not tag something the person says they dislike or do not do. If an answer has no usable interest, return an empty "tags" list for it.
-9. "breadth" says how narrow the label is. It is "broad" when the label is a whole field that most people could claim and would normally narrow down ("music", "sports", "travel", "food", "movies", "reading", "art", "gaming", "fitness"). It is "specific" when the label names one activity, genre, craft, game, team, work or subject ("tennis", "jazz", "hiking", "photography", "sourdough baking", "studio ghibli films"). When an answer names only a broad field, still return it, marked "broad", one tag per field, instead of leaving the answer empty.
+9. "breadth" says how narrow the label is. It is "broad" when the label is a whole field that most people could claim and would normally narrow down, such as music, sports, travel, food, movies, reading, art, gaming or fitness in general. Every label that names one particular activity, genre, craft, game, team, work or subject is "specific", however popular it is: a single sport, instrument, dish or author is never broad. When an answer names only a broad field, still return it, marked "broad", one tag per field, instead of leaving the answer empty.
+
+Before you answer, check every "existing_slug" once more: a shared word in two names is not enough to reuse a tag.
 
 Return one JSON object with an "answers" list holding exactly one entry per input answer, using the same "question_key"."""
 
@@ -61,13 +63,17 @@ OUTPUT_SCHEMA = {
                         "items": {
                             "type": "object",
                             "properties": {
+                                # The order matters: the model writes these in turn. It names
+                                # the interest itself before deciding whether an existing tag
+                                # is the same thing. Asked the other way round, it reused
+                                # look-alike tags ("water skiing" for "skiing") more often.
                                 "raw_tag": {"type": "string"},
-                                "existing_slug": {"type": "string"},
                                 "label": {"type": "string"},
                                 "theme": {"type": "string"},
                                 "breadth": {"type": "string", "enum": ["specific", "broad"]},
+                                "existing_slug": {"type": "string"},
                             },
-                            "required": ["raw_tag", "existing_slug", "label", "theme", "breadth"],
+                            "required": ["raw_tag", "label", "theme", "breadth", "existing_slug"],
                             "additionalProperties": False,
                         },
                     },
@@ -89,10 +95,7 @@ OUTPUT_SCHEMA = {
 SENSITIVE_PHRASES = {
     # Religion and politics may be tagged as something a person does ("church
     # choir", "campaign volunteering"), but not as a statement of belief.
-    "belief": re.compile(
-        r"\b(my (faith|religion|politic\w*)|religious (belief\w*|faith)|"
-        r"political (view\w*|belief\w*|affiliation\w*))\b"
-    ),
+    "belief": re.compile(r"\b(religious (belief\w*|faith)|political (view\w*|belief\w*|affiliation\w*))\b"),
     "health": re.compile(
         r"\b(diagnosed with|mental illness\w*|(eating|anxiety) disorder\w*|panic attack\w*|"
         r"chronic (illness|pain)|medical condition\w*|antidepressant\w*|chemotherapy)\b"

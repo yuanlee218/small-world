@@ -73,25 +73,55 @@ because private answers are tagged too.
 
 ### 2. An evaluation set run like tests
 
-`matching/evals/tagging_cases.json` holds 37 cases in four groups: two
-wordings that must land on one tag, two related interests that must stay
-separate, sensitive or empty answers that must produce no tag, and interests
-that only sound sensitive ("Photography from the Great Depression") and must
-keep their tag.
+`matching/evals/tagging_cases.json` holds 66 cases in six groups:
 
-- **Implementation and PR:** `matching/evaluation.py`,
-  `matching/evals/tagging_cases.json`, and
-  `matching/management/commands/eval_tagging.py`, delivered in
-  [PR #16](https://github.com/yuanlee218/small-world/pull/16).
-- **Run against the real model:** `python manage.py eval_tagging`. It prints
-  each case, the pass rate, and exits with an error below 80%
-  (`--min-score` changes the bar).
-- **Latest live run (December 2, 2026):** 36 of 37 cases passed with
-  `openai/gpt-4o-mini`, in two runs. The one failure is a keep case the model
-  itself left untagged ("The 2008 financial crisis and how it unfolded"). The
-  keep group is what the set was extended for: with the earlier single-word
-  filter those ten cases scored 1 of 10, and now score 9 of 10. Treat it as a
-  snapshot; model output can vary between runs.
+| Group | Cases | What must happen |
+| --- | --- | --- |
+| `same` | 17 | Two wordings land on one tag, including Chinese and Spanish answers, typos and a negation |
+| `different` | 13 | Two related interests stay on separate tags |
+| `no_tags` | 9 | Private matters, bare statements of belief and empty answers produce no tag |
+| `keep` | 13 | Interests that only sound sensitive ("Photography from the Great Depression"), and religion or politics as an activity, keep their tag |
+| `broad` | 6 | A whole field ("Technology") is tagged and marked broad |
+| `specific` | 8 | A named interest is never marked broad |
+
+A second set, `matching/evals/hint_labels.json`, holds 24 interest labels for
+the hint writer. A label passes when the model wrote both its riddle and its
+activity and neither gives the interest away.
+
+- **Implementation and PR:** `matching/evaluation.py`, the two files in
+  `matching/evals/`, and the commands `eval_tagging` and `eval_hints` in
+  `matching/management/commands/`. First delivered in
+  [PR #16](https://github.com/yuanlee218/small-world/pull/16) with 23 cases.
+- **Run against the real model:** `python manage.py eval_tagging` and
+  `python manage.py eval_hints`. Each prints every case and the pass rate, and
+  exits with an error below its bar (80% and 90%; `--min-score` changes it).
+- **Latest live runs (December 2, 2026, `openai/gpt-4o-mini`):** the same
+  cases were run through the code on `main` before these changes, then twice
+  through the new code.
+
+  | Group | Before | After, run 1 | After, run 2 |
+  | --- | --- | --- | --- |
+  | `same` | 17/17 | 16/17 | 17/17 |
+  | `different` | 10/13 | 11/13 | 11/13 |
+  | `no_tags` | 9/9 | 9/9 | 9/9 |
+  | `keep` | 2/13 | 13/13 | 13/13 |
+  | `broad` | not marked before | 4/6 | 6/6 |
+  | `specific` | not marked before | 8/8 | 8/8 |
+  | Total | 38/52 | 61/66 | 64/66 |
+
+  Hints: 15 of 24 labels got a usable model-written hint before; 24 of 24
+  after, 23 of them on the first request.
+- **Known failures:** "Jazz" and "Jazz dance", and "Polo" and "Water polo",
+  end up on one tag in every run, before and after: when one name contains
+  another, the model reuses the existing tag. "Skiing" and "Water skiing" fail
+  the same way in some runs. A bare field such as "History" sometimes gets no
+  tag instead of a broad one. Output varies between runs, so treat the table
+  as a snapshot.
+- **What the set caught while these changes were made:** quoting "tennis" as
+  an example label in the new breadth rule made the model file "table tennis"
+  under "tennis" in six runs of six. The examples were reworded, and the
+  schema now asks for the model's own label before the existing tag it would
+  reuse.
 - **Harness:** `matching/evaluation.py`. The unit tests run the same harness
   with a fake model, including one that passes every case and one that fails
   in known ways, so the harness is itself tested without network access.

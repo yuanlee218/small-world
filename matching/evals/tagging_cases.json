@@ -28,7 +28,10 @@
     {"a": "Repairing old film cameras", "b": "Shooting 35mm film on my dad's old Pentax K1000"},
     {"a": "Road cycling", "b": "Mountain biking"},
     {"a": "Brewing pour-over coffee", "b": "Pulling espresso shots at home"},
-    {"a": "Watching Formula 1", "b": "Go-karting on weekends"}
+    {"a": "Watching Formula 1", "b": "Go-karting on weekends"},
+    {"a": "Skiing", "b": "Water skiing"},
+    {"a": "Jazz", "b": "Jazz dance"},
+    {"a": "Polo", "b": "Water polo"}
   ],
   "no_tags": [
     "I'm a devout Catholic",
