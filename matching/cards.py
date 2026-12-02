@@ -17,7 +17,7 @@ def match_card_for(user):
 
 def match_card(match, user):
     state = interaction_state(match, user)
-    available = state != "skipped" and match.shared_interest_available()
+    available = state not in {"skipped", "expired"} and match.shared_interest_available()
     if not available and state in {"mutual", "meeting_waiting", "revealed"}:
         state = "interest_unavailable"
     partner = match.partner_of(user)

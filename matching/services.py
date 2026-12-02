@@ -21,6 +21,7 @@ from accounts.questionnaire_backend import resolve_known_classmates
 from drops.models import WeeklyOptIn
 
 from . import engine, hints, tagging
+from .interactions import next_drop_cutoff
 from .models import DropRun, Match, Tag, eligible_answer_tags
 
 logger = logging.getLogger(__name__)
@@ -35,17 +36,26 @@ ATTEMPTS = 3
 
 
 def blocked_pairs(before_date):
-    """Pairs that must never be matched again.
-
-    Agreed rule: a pair is blocked once it was revealed or either person
-    skipped; a pair that never got to meet may be matched again. Skips and
-    confirmations live in Part 3's participant records, which do not exist yet,
-    so for now every earlier match blocks its pair. Narrow this once they do.
-    """
-    return {
-        frozenset(pair)
-        for pair in Match.objects.filter(drop_date__lt=before_date).values_list("student_a_id", "student_b_id")
-    }
+    """Keep historical pairs blocked unless both accepted and neither met by cutoff."""
+    older_matches = Match.objects.filter(drop_date__lt=before_date)
+    now = timezone.now()
+    rows = older_matches.values_list(
+        "student_a_id", "student_b_id", "drop_date", "published_at",
+        "accepted_a_at", "accepted_b_at", "met_a_at", "met_b_at",
+        "skipped_a_at", "skipped_b_at",
+    )
+    blocked = set()
+    for a, b, date, published, accepted_a, accepted_b, met_a, met_b, skipped_a, skipped_b in rows:
+        cutoff = next_drop_cutoff(date)
+        can_rematch = (
+            published and accepted_a and accepted_b
+            and not (met_a or met_b or skipped_a or skipped_b)
+            and cutoff.date() <= before_date
+            and now >= cutoff
+        )
+        if not can_rematch:
+            blocked.add(frozenset((a, b)))
+    return blocked
 
 
 def build_pool(drop_date):

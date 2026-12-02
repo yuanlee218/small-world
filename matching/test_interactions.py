@@ -68,3 +68,30 @@ class MatchInteractionTests(TestCase):
         client = Client(enforce_csrf_checks=True)
         client.force_login(self.a)
         self.assertEqual(client.post(self.url, {"action": "accept"}).status_code, 403)
+
+    def test_only_mutual_unmet_pair_can_rematch_at_next_drop(self):
+        from datetime import timedelta
+
+        from .interactions import next_drop_cutoff
+        from .services import blocked_pairs
+
+        accepted = self.match.published_at
+        self.match.accepted_a_at = accepted
+        self.match.accepted_b_at = accepted
+        self.match.save()
+        cutoff = next_drop_cutoff(self.match.drop_date)
+        pair = frozenset((self.a.pk, self.b.pk))
+        with patch("django.utils.timezone.now", return_value=cutoff - timedelta(seconds=1)):
+            self.assertIn(pair, blocked_pairs(cutoff.date()))
+        with patch("django.utils.timezone.now", return_value=cutoff):
+            self.assertNotIn(pair, blocked_pairs(cutoff.date()))
+            self.assertContains(self.act(self.a, "confirm_meeting"), "This match has ended")
+            self.match.refresh_from_db()
+            self.assertIsNone(self.match.met_a_at)
+            for field in ("met_a_at", "skipped_b_at", "accepted_b_at"):
+                original = getattr(self.match, field)
+                setattr(self.match, field, None if original else accepted)
+                self.match.save(update_fields=[field])
+                self.assertIn(pair, blocked_pairs(cutoff.date()))
+                setattr(self.match, field, original)
+                self.match.save(update_fields=[field])
