@@ -118,26 +118,35 @@ requires `GRADER_PASSWORD` for the separate unprivileged grader login. Include
 the organizer username (`organizer`) in the course grader notes, not a
 password.
 
-After #14, #15 and #16 are deployed to staging, verify the live PostgreSQL
-workflow:
+### Deployment acceptance (December 2, 2026)
 
-1. Confirm the deployment migrated the database and `seed` completed. Run
-   `seed` a second time and check that it did not create duplicate demo
-   accounts, students, answers or tags.
-2. Sign in as `organizer`, open `/staff/drops/`, and run the upcoming drop.
-   Check the match count and that `demo-alex` and `demo-sam` can view their
-   hint if the existing staging fixture includes their pair. `demo-robin`
-   should have no match because all of Robin's answers are private.
-3. Repeat the same drop and verify the existing result is returned without
-   creating a second run or duplicate matches. Check PostgreSQL behavior with
-   concurrent run requests as well; SQLite does not exercise the row-lock
-   guarantee.
-4. If `DEMO_PASSWORD` is configured, verify the named demo accounts can sign
-   in. Confirm model-backed tagging and hints only after the API key is set;
-   this makes real provider requests and can incur usage charges.
+The team reports that staging and production were live, migrations and seed
+completed without log errors, and the grader login and public A/B page were
+verified in both environments:
+[staging login](https://small-world-staging.onrender.com/login),
+[staging A/B page](https://small-world-staging.onrender.com/a7d994a),
+[staging stats](https://small-world-staging.onrender.com/a7d994a/stats),
+[production login](https://small-world-production.onrender.com/login),
+[production A/B page](https://small-world-production.onrender.com/a7d994a), and
+[production stats](https://small-world-production.onrender.com/a7d994a/stats).
+The A/B page returned HTTP 200 and showed the expected single kudos/thanks
+action. Private-browsing checks confirmed that refreshes and repeated clicks
+did not inflate a visitor's exposure and click counts, while a new private
+session counted as a new visitor; the stats page showed a preferred variant.
 
-These are deployment checks, not claims that staging has passed. A successful
-SQLite test run does not replace them.
+The team also reports that a demo questionnaire persisted after refresh in
+both environments. Questionnaire saving was tested without an OpenRouter key
+and succeeded; AI tagging and pairing were then verified on staging after
+`OPENROUTER_API_KEY` was configured in both services. Two differently worded
+answers were tagged, matched, and displayed with the partner and shared
+interests. These live checks were reported by the team and were not
+independently reproduced as part of this documentation change.
+
+The verification screenshots have not yet been added to
+`docs/mgt656/sprints/img/`. Add them and link them from the Sprint 3 report.
+Do not put passwords or API keys in Git. Before Sprint 4's bot run, clear the
+production A/B exposure and click test data, verify `/a7d994a/stats`, and
+coordinate with the team so nobody adds new test traffic after cleanup.
 
 ## Testing strategy (Part 1)
 
@@ -147,11 +156,15 @@ SQLite test run does not replace them.
 | Database | Tag storage and re-tagging after edits, privacy policies, the full drop run, idempotent and interrupted runs, history exclusions | `matching/tests.py`, `accounts/test_questionnaire_backend.py` |
 | Request | Organizer permission, running a drop from the page, the dashboard card never containing the interest, the questionnaire page saving through real storage | same files |
 | Seed | Running `seed` twice creates nothing new; demo catalog has long-tail interests and varied answer wording; the named demo accounts are matched | `DemoCatalogTests`, `SeedAndExportTests` |
-| Staging smoke test | PostgreSQL migrations, repeated seed and drop, organizer/demo login, real provider configuration and concurrent run behavior | Manual verification after deployment; not covered by SQLite tests |
+| Staging smoke test | Migrations and seed, grader login, public A/B page, questionnaire persistence, real tagging and pairing | Team-reported live checks; PostgreSQL concurrent-run behavior remains unverified |
 
-**CI status:** No GitHub Actions workflow is tracked under `.github/workflows/`,
-and the three Sprint 3 PRs reported no check runs. The test suite has been run
-locally; automated pull-request testing remains outstanding.
+**CI:** `.github/workflows/ci.yml` runs `python manage.py test` on pull requests
+and pushes to `main`, using Python 3.12 and the local-development environment
+variables. Tests clear the OpenRouter API key, mock model calls, and do not
+need a real key. The repository has no `runtime.txt`, Render configuration, or
+other Python version pin, so matching the CI version to Render is not verified.
+The workflow reports check results; whether branch protection requires a
+passing check has not been verified.
 
 **Mocked:** every model call. Tests pass a fake `complete` function or patch
 `matching.llm.complete_json` / `requests.post`, and force the API key empty or
