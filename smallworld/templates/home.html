@@ -6,7 +6,7 @@
       <h1>Meet someone<br>who shares<br><em>your interests.</em></h1>
       <p class="lede">Small World helps Yale classmates get to know each other through shared niche interests. Tell us what you’re into, then join a weekly drop to find a classmate you barely know with something in common.</p>
       <div class="actions">
-        <a class="button" href="{% url 'dashboard' %}">Share your interests</a>
+        {% if user.is_authenticated %}<a class="button" href="{% url 'questionnaire' %}">Share your interests</a>{% else %}<a class="button" href="{% url 'signup' %}">Create your account</a>{% endif %}
         <a class="button secondary" href="#how-it-works">How matching works</a>
       </div>
       <p class="index-caption"><span>01 / 03</span>Share an interest · Join a drop · Meet a classmate</p>

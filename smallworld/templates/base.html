@@ -45,7 +45,7 @@
         {% else %}
           <nav class="navigation" aria-label="Main navigation">
           </nav>
-          <a class="button secondary" href="{% url 'login' %}">Log in</a>
+          <div class="actions"><a class="button secondary" href="{% url 'login' %}">Log in</a><a class="button" href="{% url 'signup' %}">Sign up</a></div>
         {% endif %}
       </div>
     </header>

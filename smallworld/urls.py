@@ -3,6 +3,8 @@ from django.urls import path
 from django.views.generic import TemplateView
 
 from accounts import views as account_views
+from accounts.forms import LoginForm
+from accounts.signup_views import signup
 from drops.views import weekly_drop
 from experiment import views
 from .ui import ui_preview
@@ -11,7 +13,8 @@ from matching import views as matching_views
 
 urlpatterns = [
     path("", TemplateView.as_view(template_name="home.html"), name="home"),
-    path("login", LoginView.as_view(), name="login"),
+    path("signup/", signup, name="signup"),
+    path("login", LoginView.as_view(authentication_form=LoginForm), name="login"),
     path("logout", LogoutView.as_view(), name="logout"),
     path("dashboard", account_views.dashboard, name="dashboard"),
     path("weekly-drop/", weekly_drop, name="weekly-drop"),
