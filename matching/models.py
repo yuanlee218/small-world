@@ -17,7 +17,7 @@ def new_match_id():
 
 
 class Tag(models.Model):
-    """One canonical, specific interest. Different wordings share one tag."""
+    """One canonical interest. Different wordings share one tag."""
 
     slug = models.SlugField(max_length=80, unique=True)
     label = models.CharField(max_length=120)

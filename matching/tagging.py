@@ -89,9 +89,9 @@ OUTPUT_SCHEMA = {
 
 # A second line of defence behind rule 7 of the prompt, for the case where the
 # model returns a sensitive tag anyway. It holds whole phrases that name a
-# private matter outright. Single words ("depression", "finance", "hindu") and
-# passing mentions ("my salary") are left to the model: they also turn up in
-# ordinary interests, such as Depression glass or behavioral finance.
+# private matter outright. Other single words ("finance", "hindu") and passing
+# mentions ("my salary") are left to the model: they also turn up in ordinary
+# interests, such as Depression glass or behavioral finance.
 SENSITIVE_PHRASES = {
     # Religion and politics may be tagged as something a person does ("church
     # choir", "campaign volunteering"), but not as a statement of belief.
@@ -109,10 +109,13 @@ SENSITIVE_PHRASES = {
         r"student (loan\w*|debt)|credit card debt|bankrupt\w*)\b"
     ),
 }
+SENSITIVE_HEALTH_LABELS = {"adhd", "anxiety", "cancer", "depression", "diabetes"}
 
 
 def sensitive_phrase(*texts):
     """The category of the first sensitive phrase found in `texts`, or None."""
+    if texts and texts[0] and texts[0].strip().casefold() in SENSITIVE_HEALTH_LABELS:
+        return "health"
     for text in texts:
         for category, pattern in SENSITIVE_PHRASES.items():
             if text and pattern.search(text.lower()):
@@ -126,8 +129,8 @@ def extract_tags(answers, vocabulary, complete=None):
     answers: [{"question_key": str, "text": str}]
     vocabulary: [{"slug": str, "label": str}] of tags that already exist
     Returns {question_key: [{"slug", "label", "theme", "raw_tag", "is_new", "is_broad"}]}.
-    `is_broad` is the model's call for this answer; it is stored only when the
-    tag is new, so the first person to hold a tag settles it.
+    `is_broad` is stored when a tag is new and can promote a legacy tag when
+    the model identifies it as broad.
     Raises llm.LLMError if the model fails or the shape is wrong.
     """
     complete = complete or llm.complete_json
@@ -219,6 +222,9 @@ def tag_user(user, complete=None):
                     slug=item["slug"],
                     defaults={"label": item["label"], "theme": item["theme"], "is_broad": item["is_broad"]},
                 )
+                if item["is_broad"] and not tag.is_broad:
+                    tag.is_broad = True
+                    tag.save(update_fields=["is_broad"])
                 AnswerTag.objects.get_or_create(
                     answer=answer, tag=tag, defaults={"raw_tag": item["raw_tag"]}
                 )

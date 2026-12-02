@@ -16,7 +16,9 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
-from django.test import SimpleTestCase, TestCase, override_settings
+from django.db import connection
+from django.db.migrations.executor import MigrationExecutor
+from django.test import SimpleTestCase, TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 
 from accounts.models import LEGACY_POLICY, V2_POLICY, KnownClassmate, ProfileAnswer, StudentProfile
@@ -258,6 +260,16 @@ class ExtractTagsTests(SimpleTestCase):
                 )
                 self.assertEqual(out["k"], [])
 
+    def test_standalone_health_tags_are_dropped(self):
+        labels = ["depression", "ADHD", "cancer", "diabetes"]
+        for label in labels:
+            with self.subTest(label=label):
+                out = tagging.extract_tags(
+                    [{"question_key": "k", "text": label}], [],
+                    complete=fake_model({label: [tag(label, label)]}),
+                )
+                self.assertEqual(out["k"], [])
+
     def test_interests_that_only_sound_sensitive_are_kept(self):
         interests = {
             "Hindustani classical music, especially sitar ragas": "hindustani classical music",
@@ -350,6 +362,14 @@ class TagUserTests(TestCase):
         self.assertEqual(dict(Tag.objects.values_list("slug", "is_broad")), {"music": True, "chess": False})
         WeeklyOptIn.objects.create(drop_date=DROP, student=self.user)
         self.assertEqual(build_pool(DROP)[-1], frozenset({"music"}))
+
+    def test_existing_tag_is_promoted_when_retagged_as_broad(self):
+        Tag.objects.create(slug="music", label="Music")
+        self.answer("niche_topic", "I like music")
+        tagging.tag_user(self.user, complete=fake_model({"I like music": [
+            tag("music", "music", existing="music", breadth="broad")
+        ]}))
+        self.assertTrue(Tag.objects.get(slug="music").is_broad)
 
     def test_edited_answer_is_retagged_and_stale_tags_stop_counting(self):
         answer = self.answer("niche_topic", "chess")
@@ -983,3 +1003,31 @@ class LLMClientTests(SimpleTestCase):
         sent = post.call_args.kwargs["json"]
         self.assertEqual(sent["response_format"]["type"], "json_schema")
         self.assertEqual(sent["provider"], {"require_parameters": True, "zdr": True})
+
+
+class LegacyBroadTagMigrationTests(TransactionTestCase):
+    migrate_from = [("matching", "0001_initial")]
+    migrate_to = [("matching", "0002_tag_is_broad")]
+
+    def setUp(self):
+        super().setUp()
+        self.addCleanup(self.restore_migrations)
+        executor = MigrationExecutor(connection)
+        executor.migrate(self.migrate_from)
+        old_apps = executor.loader.project_state(self.migrate_from).apps
+        historical_tag = old_apps.get_model("matching", "Tag")
+        historical_tag.objects.create(slug="music", label="Music")
+        historical_tag.objects.create(slug="film-camera-repair", label="Film camera repair")
+
+        executor = MigrationExecutor(connection)
+        executor.migrate(self.migrate_to)
+        new_apps = executor.loader.project_state(self.migrate_to).apps
+        self.tag_model = new_apps.get_model("matching", "Tag")
+
+    def restore_migrations(self):
+        executor = MigrationExecutor(connection)
+        executor.migrate(executor.loader.graph.leaf_nodes())
+
+    def test_known_legacy_broad_tags_are_backfilled_only(self):
+        self.assertTrue(self.tag_model.objects.get(slug="music").is_broad)
+        self.assertFalse(self.tag_model.objects.get(slug="film-camera-repair").is_broad)

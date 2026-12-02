@@ -3,6 +3,38 @@
 from django.db import migrations, models
 
 
+LEGACY_BROAD_TAG_SLUGS = (
+    "art",
+    "books",
+    "cooking",
+    "fashion",
+    "fitness",
+    "food",
+    "gaming",
+    "history",
+    "maps",
+    "movies",
+    "music",
+    "nature",
+    "outdoors",
+    "reading",
+    "sports",
+    "technology",
+    "travel",
+    "tv",
+    "tv-shows",
+    "television",
+)
+
+
+def mark_legacy_broad_tags(apps, schema_editor):
+    # The previous tagger had no breadth field, so these labels need backfilling.
+    Tag = apps.get_model("matching", "Tag")
+    Tag.objects.using(schema_editor.connection.alias).filter(
+        slug__in=LEGACY_BROAD_TAG_SLUGS
+    ).update(is_broad=True)
+
+
 class Migration(migrations.Migration):
 
     dependencies = [
@@ -15,4 +47,5 @@ class Migration(migrations.Migration):
             name="is_broad",
             field=models.BooleanField(default=False),
         ),
+        migrations.RunPython(mark_legacy_broad_tags, migrations.RunPython.noop),
     ]
