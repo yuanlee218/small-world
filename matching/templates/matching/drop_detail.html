@@ -19,7 +19,7 @@
             {% for row in rows %}
               <tr style="border-top:1px solid #11110f29;vertical-align:top">
                 <td style="padding:8px 8px 8px 0">{{ row.a }}<br>{{ row.b }}</td>
-                <td style="padding:8px">{{ row.interest }}{% if row.complementary %}<br><span class="badge">teach ↔ learn</span>{% endif %}</td>
+                <td style="padding:8px">{{ row.interest }}{% if row.complementary %}<br><span class="badge">teach ↔ learn</span>{% endif %}{% if row.broad %}<br><span class="badge">broad interest</span>{% endif %}</td>
                 <td style="padding:8px">{{ row.score|floatformat:2 }}</td>
                 <td style="padding:8px">{{ row.shared_public }} public{% if row.shared_private %}, {{ row.shared_private }} private{% endif %} shared
                   {% for name, factor in row.multipliers.items %}<br>{{ name }} ×{{ factor }}{% endfor %}</td>

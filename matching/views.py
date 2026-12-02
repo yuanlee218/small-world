@@ -54,7 +54,7 @@ def drops(request):
             messages.success(request, f"Matched {run.pair_count} pairs for {run.drop_date:%b %d}.")
         return redirect("staff-drop-detail", drop_date=run.drop_date.isoformat())
 
-    participants, _, community, _, pool_size = build_pool(drop_date)
+    participants, _, community, _, pool_size, _ = build_pool(drop_date)
     return render(request, "matching/drops.html", {
         "drop_date": drop_date,
         "pool_size": pool_size,
@@ -88,6 +88,7 @@ def drop_detail(request, drop_date):
         "a": full_name(m.student_a), "b": full_name(m.student_b),
         "interest": m.shared_tag.label if m.shared_tag_id else f"{m.shared_theme} (theme)",
         "complementary": m.is_complementary, "score": m.score,
+        "broad": bool(m.shared_tag_id and m.shared_tag.is_broad),
         "multipliers": m.score_breakdown.get("multipliers", {}),
         "shared_public": m.score_breakdown.get("shared_public", 0),
         "shared_private": m.score_breakdown.get("shared_private", 0),

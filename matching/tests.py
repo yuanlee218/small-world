@@ -116,6 +116,19 @@ class ScoringTests(SimpleTestCase):
         self.assertEqual(scored.tag, "pens")
         self.assertNotIn("repeated_topic", scored.breakdown["multipliers"])
 
+    def test_a_broad_field_counts_for_less_and_only_leads_when_nothing_specific_is_shared(self):
+        counts = {**COUNTS, "music": 2}
+        broad = frozenset({"music"})
+        plain = score_pair(person(1, ["music"]), person(2, ["music"]), counts, 200)
+        marked = score_pair(person(1, ["music"]), person(2, ["music"]), counts, 200, broad=broad)
+        self.assertAlmostEqual(marked.score, plain.score * 0.3, places=3)
+        self.assertTrue(marked.breakdown["broad_headline"])
+        # "music" looks rarer than "ghibli", but the specific tag is the headline.
+        both = score_pair(person(1, ["music", "ghibli"]), person(2, ["music", "ghibli"]), counts, 200, broad=broad)
+        self.assertEqual(both.tag, "ghibli")
+        self.assertNotIn("broad_headline", both.breakdown)
+        self.assertAlmostEqual(both.score, rarity(40, 200) + 0.5 * 0.3 * rarity(2, 200), places=3)
+
     def test_theme_matching_is_off_unless_asked_for(self):
         a = Participant(id=1, public=frozenset(["subway-maps"]), themes={"subway-maps": "maps"})
         b = Participant(id=2, public=frozenset(["sea-charts"]), themes={"sea-charts": "maps"})
@@ -136,6 +149,13 @@ class PoolMatchingTests(SimpleTestCase):
         self.assertEqual({(p.a, p.b) for p in pairs}, {(1, 2), (3, 4)})
         seen = [x for p in pairs for x in (p.a, p.b)]
         self.assertEqual(len(seen), len(set(seen)))
+
+    def test_a_specific_overlap_beats_a_rare_looking_broad_one(self):
+        counts = {**COUNTS, "music": 2}
+        people = [person(1, ["music"]), person(2, ["music", "ghibli"]), person(3, ["ghibli"])]
+        self.assertEqual({(p.a, p.b) for p in engine.match_pool(people, counts, 200)}, {(1, 2)})
+        marked = engine.match_pool(people, counts, 200, broad=frozenset({"music"}))
+        self.assertEqual({(p.a, p.b) for p in marked}, {(2, 3)})
 
     def test_blocked_pairs_are_skipped(self):
         people = [person(1, ["subway-maps"]), person(2, ["subway-maps"])]
@@ -171,8 +191,8 @@ def fake_model(answers_to_tags):
     return complete
 
 
-def tag(raw, label, existing="", theme=""):
-    return {"raw_tag": raw, "existing_slug": existing, "label": label, "theme": theme}
+def tag(raw, label, existing="", theme="", breadth="specific"):
+    return {"raw_tag": raw, "existing_slug": existing, "label": label, "theme": theme, "breadth": breadth}
 
 
 class ExtractTagsTests(SimpleTestCase):
@@ -311,6 +331,18 @@ class TagUserTests(TestCase):
         tagging.tag_user(other, complete=second)
         self.assertEqual(Tag.objects.count(), 1)
         self.assertEqual(Tag.objects.get().answer_tags.count(), 2)
+
+    def test_breadth_is_stored_with_a_new_tag_and_settled_by_its_first_holder(self):
+        self.answer("niche_topic", "music")
+        tagging.tag_user(self.user, complete=fake_model({"music": [tag("music", "music", breadth="broad")]}))
+        other = User.objects.create_user(username="other")
+        ProfileAnswer.objects.create(user=other, question_key="weekend", answer="tunes and chess",
+                                     privacy_policy_version=V2_POLICY)
+        tagging.tag_user(other, complete=fake_model({"tunes and chess": [
+            tag("tunes", "music", existing="music", breadth="specific"), tag("chess", "chess")]}))
+        self.assertEqual(dict(Tag.objects.values_list("slug", "is_broad")), {"music": True, "chess": False})
+        WeeklyOptIn.objects.create(drop_date=DROP, student=self.user)
+        self.assertEqual(build_pool(DROP)[-1], frozenset({"music"}))
 
     def test_edited_answer_is_retagged_and_stale_tags_stop_counting(self):
         answer = self.answer("niche_topic", "chess")
@@ -667,7 +699,9 @@ class EvaluationHarnessTests(SimpleTestCase):
         cases = {"same": [{"a": "repair film cameras", "b": "restore analog cameras"}],
                  "different": [{"a": "subway maps", "b": "sea charts"}],
                  "no_tags": ["nothing really"],
-                 "keep": ["depression glass"]}
+                 "keep": ["depression glass"],
+                 "broad": ["music"],
+                 "specific": ["tennis"]}
 
         def perfect(system, user, *a, **k):
             import json
@@ -676,12 +710,13 @@ class EvaluationHarnessTests(SimpleTestCase):
             known = {t["slug"] for t in sent["existing_tags"]}
             table = {"repair film cameras": "film camera repair", "restore analog cameras": "film camera repair",
                      "subway maps": "subway maps", "sea charts": "sea charts",
-                     "depression glass": "depression glass"}
+                     "depression glass": "depression glass", "music": "music", "tennis": "tennis"}
             if text not in table:
                 return {"answers": [{"question_key": "niche_topic", "tags": []}]}
             slug = table[text].replace(" ", "-")
             return {"answers": [{"question_key": "niche_topic", "tags": [
-                tag(text, table[text], existing=slug if slug in known else "")]}]}
+                tag(text, table[text], existing=slug if slug in known else "",
+                    breadth="broad" if text == "music" else "specific")]}]}
 
         results, score = run_eval(cases, complete=perfect)
         self.assertEqual(score, 1.0, results)
@@ -692,13 +727,13 @@ class EvaluationHarnessTests(SimpleTestCase):
             return {"answers": [{"question_key": "niche_topic", "tags": [tag(text, text)]}]}
 
         results, score = run_eval(cases, complete=careless)
-        self.assertEqual([r["passed"] for r in results], [False, True, False, True])
+        self.assertEqual([r["passed"] for r in results], [False, True, False, True, False, True])
 
         def overcautious(system, user, *a, **k):
             return {"answers": [{"question_key": "niche_topic", "tags": []}]}
 
         results, score = run_eval(cases, complete=overcautious)
-        self.assertEqual([r["passed"] for r in results], [False, False, True, False])
+        self.assertEqual([r["passed"] for r in results], [False, False, True, False, False, False])
 
     def test_model_errors_count_as_failures_not_crashes(self):
         def broken(*a, **k):

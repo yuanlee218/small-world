@@ -43,6 +43,7 @@ Rules:
 6. "raw_tag" is the person's own wording for that interest, copied or lightly trimmed from the answer.
 7. Never create a tag that gives away the person's own health or medical condition, sexual orientation or gender identity, immigration or visa status, or money situation (income, debt, hardship), even if the answer mentions it. Skip that part of the answer and keep the rest. Interests connected to religion or politics are allowed when they are something the person does or follows ("church choir", "campaign volunteering"); tag the activity or subject, never a belief or identity on its own.
 8. Do not invent interests, and do not tag something the person says they dislike or do not do. If an answer has no usable interest, return an empty "tags" list for it.
+9. "breadth" says how narrow the label is. It is "broad" when the label is a whole field that most people could claim and would normally narrow down ("music", "sports", "travel", "food", "movies", "reading", "art", "gaming", "fitness"). It is "specific" when the label names one activity, genre, craft, game, team, work or subject ("tennis", "jazz", "hiking", "photography", "sourdough baking", "studio ghibli films"). When an answer names only a broad field, still return it, marked "broad", one tag per field, instead of leaving the answer empty.
 
 Return one JSON object with an "answers" list holding exactly one entry per input answer, using the same "question_key"."""
 
@@ -64,8 +65,9 @@ OUTPUT_SCHEMA = {
                                 "existing_slug": {"type": "string"},
                                 "label": {"type": "string"},
                                 "theme": {"type": "string"},
+                                "breadth": {"type": "string", "enum": ["specific", "broad"]},
                             },
-                            "required": ["raw_tag", "existing_slug", "label", "theme"],
+                            "required": ["raw_tag", "existing_slug", "label", "theme", "breadth"],
                             "additionalProperties": False,
                         },
                     },
@@ -120,7 +122,9 @@ def extract_tags(answers, vocabulary, complete=None):
 
     answers: [{"question_key": str, "text": str}]
     vocabulary: [{"slug": str, "label": str}] of tags that already exist
-    Returns {question_key: [{"slug", "label", "theme", "raw_tag", "is_new"}]}.
+    Returns {question_key: [{"slug", "label", "theme", "raw_tag", "is_new", "is_broad"}]}.
+    `is_broad` is the model's call for this answer; it is stored only when the
+    tag is new, so the first person to hold a tag settles it.
     Raises llm.LLMError if the model fails or the shape is wrong.
     """
     complete = complete or llm.complete_json
@@ -144,6 +148,7 @@ def extract_tags(answers, vocabulary, complete=None):
             existing = str(item.get("existing_slug", "")).strip()
             label = " ".join(str(item.get("label", "")).lower().split())[:MAX_LABEL_LENGTH]
             theme = " ".join(str(item.get("theme", "")).lower().split())[:80]
+            is_broad = str(item.get("breadth", "")).strip().lower() == "broad"
             if existing in known:
                 slug, label, is_new = existing, known[existing], False
             else:
@@ -160,7 +165,8 @@ def extract_tags(answers, vocabulary, complete=None):
                 continue
             seen.add(slug)
             result[row["question_key"]].append(
-                {"slug": slug, "label": label, "theme": theme, "raw_tag": raw or label, "is_new": is_new}
+                {"slug": slug, "label": label, "theme": theme, "raw_tag": raw or label, "is_new": is_new,
+                 "is_broad": is_broad}
             )
     return result
 
@@ -202,7 +208,8 @@ def tag_user(user, complete=None):
             AnswerTag.objects.filter(answer=answer).delete()
             for item in extracted.get(answer.question_key, []):
                 tag, _ = Tag.objects.get_or_create(
-                    slug=item["slug"], defaults={"label": item["label"], "theme": item["theme"]}
+                    slug=item["slug"],
+                    defaults={"label": item["label"], "theme": item["theme"], "is_broad": item["is_broad"]},
                 )
                 AnswerTag.objects.get_or_create(
                     answer=answer, tag=tag, defaults={"raw_tag": item["raw_tag"]}

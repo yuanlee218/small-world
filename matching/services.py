@@ -41,7 +41,11 @@ def blocked_pairs(before_date):
 
 
 def build_pool(drop_date):
-    """Returns (participants, tag_counts, community, theme_counts, pool_size)."""
+    """Returns (participants, tag_counts, community, theme_counts, pool_size, broad).
+
+    `broad` is the set of tag slugs that name a whole field rather than a
+    specific interest.
+    """
     pool_ids = set(WeeklyOptIn.objects.filter(drop_date=drop_date).values_list("student_id", flat=True))
 
     public = defaultdict(set)
@@ -51,12 +55,15 @@ def build_pool(drop_date):
     themes = defaultdict(dict)
     holders = defaultdict(set)
     theme_holders = defaultdict(set)
+    broad = set()
     for row in eligible_answer_tags():
         answer = row.answer
         if not (hasattr(answer, "tagging") and answer.tagging.is_current()):
             continue
         user_id, slug = answer.user_id, row.tag.slug
         holders[slug].add(user_id)
+        if row.tag.is_broad:
+            broad.add(slug)
         if answer.is_private:
             private[user_id].add(slug)
         else:
@@ -112,7 +119,7 @@ def build_pool(drop_date):
         for user_id in sorted(pool_ids)
         if public[user_id]  # nobody can be matched without a public tag
     ]
-    return participants, tag_counts, community, theme_counts, len(pool_ids)
+    return participants, tag_counts, community, theme_counts, len(pool_ids), frozenset(broad)
 
 
 def run_drop(drop_date, triggered_by=None, use_llm=True):
@@ -140,12 +147,13 @@ def run_drop(drop_date, triggered_by=None, use_llm=True):
         if run.status == DropRun.COMPLETE:
             return run
         if not run.matches.exists():
-            participants, tag_counts, community, theme_counts, pool_size = build_pool(drop_date)
+            participants, tag_counts, community, theme_counts, pool_size, broad = build_pool(drop_date)
             pairs = engine.match_pool(
                 participants, tag_counts, community,
                 blocked=blocked_pairs(drop_date),
                 theme_counts=theme_counts,
                 theme_matching=settings.SMALL_WORLD_THEME_MATCHING,
+                broad=broad,
             )
             tags = {t.slug: t for t in Tag.objects.filter(slug__in={p.tag for p in pairs if p.kind == "specific"})}
             Match.objects.bulk_create(

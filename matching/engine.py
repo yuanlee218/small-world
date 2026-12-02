@@ -10,7 +10,7 @@ from typing import Optional
 
 import networkx as nx
 
-ALGORITHM_VERSION = "matching-v2.0"
+ALGORITHM_VERSION = "matching-v2.1"
 
 
 @dataclass(frozen=True)
@@ -21,6 +21,7 @@ class Weights:
     extra_tag: float = 0.5          # 2nd and 3rd shared tags count half
     max_extra_tags: int = 2
     private_tag: float = 0.5        # a private shared tag counts half, never alone
+    broad_tag: float = 0.3          # a whole field ("music") counts far less than a specific interest
     complementary: float = 1.25     # one can teach what the other wants to learn
     theme_only: float = 0.3         # shared broad theme, when theme matching is on
     different_school: float = 1.10  # different schools: least likely to have met
@@ -68,17 +69,22 @@ def _is_complementary(tag, a, b):
     return (tag in a.teach and tag in b.learn) or (tag in b.teach and tag in a.learn)
 
 
-def score_pair(a, b, tag_counts, community, weights=Weights(), theme_counts=None, theme_matching=False):
+def score_pair(a, b, tag_counts, community, weights=Weights(), theme_counts=None, theme_matching=False,
+               broad=frozenset()):
     """Score one pair, or return None when they must not be matched.
 
     A pair needs at least one tag that is public for both people. That tag is
     the headline: the only thing a hint or reveal may ever be based on.
+    `broad` holds the slugs of tags that name a whole field. They count for
+    less, and one is the headline only when the pair shares nothing specific.
     """
     if a.id == b.id or b.id in a.known or a.id in b.known:
         return None
 
     def value(tag, private):
         v = rarity(tag_counts.get(tag, 2), community)
+        if tag in broad:
+            v *= weights.broad_tag
         if _is_complementary(tag, a, b):
             v *= weights.complementary
         return v * (weights.private_tag if private else 1.0)
@@ -90,6 +96,7 @@ def score_pair(a, b, tag_counts, community, weights=Weights(), theme_counts=None
     if public_shared:
         kind = "specific"
         ranked = sorted(public_shared, key=lambda t: (-value(t, False), t))
+        ranked = [t for t in ranked if t not in broad] or ranked
         headline = ranked[0]
         # Prefer a headline neither person was matched on last time, if there is one.
         fresh = [t for t in ranked if t not in (a.last_tag, b.last_tag)]
@@ -143,12 +150,13 @@ def score_pair(a, b, tag_counts, community, weights=Weights(), theme_counts=None
             "shared_public": len(public_shared),
             "shared_private": len(private_shared),
             "multipliers": multipliers,
+            **({"broad_headline": True} if kind == "specific" and headline in broad else {}),
         },
     )
 
 
 def candidate_pairs(participants, tag_counts, community, blocked=frozenset(), weights=Weights(),
-                    theme_counts=None, theme_matching=False):
+                    theme_counts=None, theme_matching=False, broad=frozenset()):
     """Score every allowed pair. `blocked` holds frozenset({id, id}) pairs."""
     people = sorted(participants, key=lambda p: p.id)
     pairs = []
@@ -156,7 +164,7 @@ def candidate_pairs(participants, tag_counts, community, blocked=frozenset(), we
         for b in people[i + 1:]:
             if frozenset((a.id, b.id)) in blocked:
                 continue
-            scored = score_pair(a, b, tag_counts, community, weights, theme_counts, theme_matching)
+            scored = score_pair(a, b, tag_counts, community, weights, theme_counts, theme_matching, broad)
             if scored is not None:
                 pairs.append(scored)
     return pairs
@@ -178,7 +186,7 @@ def choose_pairs(pairs):
 
 
 def match_pool(participants, tag_counts, community, blocked=frozenset(), weights=Weights(),
-               theme_counts=None, theme_matching=False):
+               theme_counts=None, theme_matching=False, broad=frozenset()):
     return choose_pairs(
-        candidate_pairs(participants, tag_counts, community, blocked, weights, theme_counts, theme_matching)
+        candidate_pairs(participants, tag_counts, community, blocked, weights, theme_counts, theme_matching, broad)
     )

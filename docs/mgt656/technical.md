@@ -30,7 +30,11 @@ is stored.
   tag that is public for both people. The score is the rarity of that tag
   across the community, plus half credit for further shared tags, then small
   adjustments (teach/learn fit, different school, shared acquaintances,
-  repeated topic, no match last time). The whole pool is paired at once with
+  repeated topic, no match last time). The tagger also marks a tag that names
+  a whole field ("music", "travel") as broad. Such a tag looks rare only
+  because few people answer that vaguely, so it counts at 0.3 of its value
+  and is the headline only when the pair shares nothing more specific. The
+  whole pool is paired at once with
   maximum-weight matching so the total score is highest. The model never
   chooses who is matched.
 - **Hints:** `matching/hints.py`. The model sees only the tag label, together

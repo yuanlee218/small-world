@@ -23,6 +23,9 @@ class Tag(models.Model):
     label = models.CharField(max_length=120)
     # A broader category, stored for the optional theme matching switch.
     theme = models.CharField(max_length=80, blank=True)
+    # True for a whole field such as "music" or "travel". Few people answer that
+    # vaguely, so such a tag looks rare; matching counts it for much less.
+    is_broad = models.BooleanField(default=False)
     # The riddle and activity depend only on the tag, so they are written once
     # and reused for every pair that shares it.
     hint = models.TextField(blank=True)

@@ -46,5 +46,23 @@
     "Volunteering at my church every Sunday",
     "Leading a Bible study group",
     "Campaigning for my political party"
+  ],
+  "broad": [
+    "music, sports and travel",
+    "Technology",
+    "Watching TV shows",
+    "Nature and the outdoors",
+    "Fashion",
+    "History"
+  ],
+  "specific": [
+    "Korean dramas",
+    "Cooking Sichuan food",
+    "Sci-fi novels",
+    "Travel hacking with airline miles",
+    "Indie video games",
+    "Powerlifting",
+    "Marvel movies",
+    "Running"
   ]
 }
