@@ -23,6 +23,7 @@ from django.urls import reverse
 
 from accounts.models import LEGACY_POLICY, V2_POLICY, KnownClassmate, ProfileAnswer, StudentProfile
 from accounts.questionnaire import question_bank
+from accounts.questionnaire_backend import QuestionnaireBackend
 from drops.models import WeeklyOptIn
 
 from . import diagnostics, engine, hints, llm, tagging
@@ -942,6 +943,44 @@ class SeedAndExportTests(TestCase):
         self.assertEqual(nina.profile_answers.get().pk, nina_answer.pk)
         self.assertEqual(ines.student_profile.school, "law")
         self.assertEqual(nina.student_profile.school, "art")
+
+    def test_seed_replaces_empty_named_login_with_existing_questionnaire_account(self):
+        env = {"GRADER_PASSWORD": "grader-pass", "ORGANIZER_PASSWORD": "organizer-pass",
+               "DEMO_PASSWORD": "demo-pass", "SEED_DEMO_DATA": "1"}
+        with patch.dict(os.environ, env), patch("matching.demo.upcoming_drop") as clock:
+            clock.return_value.date.return_value = DROP
+            call_command("seed", stdout=StringIO())
+            placeholder = User.objects.get(username="demo-ines")
+
+            ines = User.objects.create_user(
+                username="ines@example.com",
+                email="ines@example.com",
+                first_name="Ines",
+                last_name="Brooks",
+                password="old-password",
+            )
+            StudentProfile.objects.create(user=ines, school="law", class_year="2028")
+            ProfileAnswer.objects.create(
+                user=ines, question_key="weekend", answer="Restoring an old typewriter"
+            )
+            ProfileAnswer.objects.create(
+                user=ines, question_key="childhood", answer="Collecting antique postcards"
+            )
+            WeeklyOptIn.objects.create(drop_date=DROP, student=ines)
+            call_command("seed", stdout=StringIO())
+
+        ines.refresh_from_db()
+        self.assertFalse(User.objects.filter(pk=placeholder.pk).exists())
+        self.assertEqual(ines.username, "demo-ines")
+        self.assertEqual(ines.email, "ines@example.com")
+        self.assertTrue(ines.check_password("demo-pass"))
+        self.assertEqual(ines.student_profile.school, "law")
+        self.assertEqual(ines.student_profile.class_year, "2028")
+        self.assertCountEqual(QuestionnaireBackend().load(ines)["answers"], [
+            {"question_key": "weekend", "text": "Restoring an old typewriter", "is_private": False},
+            {"question_key": "childhood", "text": "Collecting antique postcards", "is_private": False},
+        ])
+        self.assertTrue(WeeklyOptIn.objects.filter(drop_date=DROP, student=ines).exists())
 
 
 class EvaluationHarnessTests(SimpleTestCase):
