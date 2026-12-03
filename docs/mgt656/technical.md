@@ -183,7 +183,7 @@ profiles.
 ### 5. Deployment configuration and PostgreSQL verification
 
 Render staging and production need `OPENROUTER_API_KEY` and
-`ORGANIZER_PASSWORD`; `DEMO_PASSWORD` is optional and enables the six named
+`ORGANIZER_PASSWORD`; `DEMO_PASSWORD` is optional and enables the eight named
 demo logins with a shared password. Configure secret values in each Render
 service's environment settings, never in Git, this document, logs or grader notes. `DATABASE_URL`
 must point to PostgreSQL in each deployed service. The seed command still

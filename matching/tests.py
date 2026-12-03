@@ -856,7 +856,7 @@ class SeedAndExportTests(TestCase):
             call_command("seed", stdout=StringIO())
         self.assertEqual((User.objects.count(), ProfileAnswer.objects.count(), AnswerTag.objects.count()),
                          (users, answers, tags))
-        self.assertEqual(users, 200 + 6 + 2)
+        self.assertEqual(users, 200 + 8 + 2)
         self.assertTrue(User.objects.get(username="organizer").is_staff)
         self.assertFalse(User.objects.get(username="grader").is_staff)
         self.assertTrue(self.client.login(username="demo-alex", password="demo-pass"))
@@ -892,7 +892,10 @@ class SeedAndExportTests(TestCase):
         self.assertEqual(
             set(WeeklyOptIn.objects.filter(drop_date=next_drop, student__username__startswith="demo-")
                 .values_list("student__username", flat=True)),
-            {"demo-alex", "demo-sam", "demo-jamie", "demo-robin", "demo-tess", "demo-nora"},
+            {
+                "demo-alex", "demo-sam", "demo-jamie", "demo-robin",
+                "demo-tess", "demo-nora", "demo-ines", "demo-nina",
+            },
         )
 
         out = StringIO()
@@ -901,6 +904,44 @@ class SeedAndExportTests(TestCase):
         lines = out.getvalue().splitlines()
         self.assertEqual(lines[0], "match_id,drop_date,student_a_id,student_b_id,shared_tag_id,hint,published_at_utc,algorithm_version")
         self.assertEqual(len(lines) - 1, Match.objects.count())
+
+    def test_seed_renames_questionnaire_accounts_without_replacing_answers(self):
+        ines = User.objects.create_user(
+            username="ines@example.com",
+            email="ines@example.com",
+            first_name="Ines Brooks",
+            password="old-password",
+        )
+        nina = User.objects.create_user(
+            username="nina@example.com",
+            email="nina@example.com",
+            first_name="Nina Novak",
+            password="old-password",
+        )
+        StudentProfile.objects.create(user=ines, school="law", class_year="2028")
+        StudentProfile.objects.create(user=nina, school="art", class_year="2029")
+        ines_answer = ProfileAnswer.objects.create(
+            user=ines, question_key="weekend", answer="Restoring an old typewriter"
+        )
+        nina_answer = ProfileAnswer.objects.create(
+            user=nina, question_key="childhood", answer="Building elaborate Lego cities"
+        )
+        env = {"GRADER_PASSWORD": "grader-pass", "ORGANIZER_PASSWORD": "organizer-pass",
+               "DEMO_PASSWORD": "demo-pass", "SEED_DEMO_DATA": "1"}
+        with patch.dict(os.environ, env), patch("matching.demo.upcoming_drop") as clock:
+            clock.return_value.date.return_value = DROP
+            call_command("seed", stdout=StringIO())
+
+        ines.refresh_from_db()
+        nina.refresh_from_db()
+        self.assertEqual((ines.username, ines.email, ines.first_name), ("demo-ines", "ines@example.com", "Ines Brooks"))
+        self.assertEqual((nina.username, nina.email, nina.first_name), ("demo-nina", "nina@example.com", "Nina Novak"))
+        self.assertTrue(ines.check_password("demo-pass"))
+        self.assertTrue(nina.check_password("demo-pass"))
+        self.assertEqual(ines.profile_answers.get().pk, ines_answer.pk)
+        self.assertEqual(nina.profile_answers.get().pk, nina_answer.pk)
+        self.assertEqual(ines.student_profile.school, "law")
+        self.assertEqual(nina.student_profile.school, "art")
 
 
 class EvaluationHarnessTests(SimpleTestCase):

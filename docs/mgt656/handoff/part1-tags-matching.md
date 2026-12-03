@@ -53,7 +53,7 @@
 1. **Render 环境变量**（staging 和 production 都要加）：
    - `OPENROUTER_API_KEY`：没有它，新回答不会被打标签，新标签只有通用谜面。
    - `ORGANIZER_PASSWORD`：有它 seed 才会创建管理员账号 `organizer`。提交作业时把这个账号写进 grader notes。
-   - `DEMO_PASSWORD`（可选）：六个命名演示账号共用的登录密码：`demo-alex`、`demo-sam`、`demo-jamie`、`demo-robin`、`demo-tess`、`demo-nora`。
+   - `DEMO_PASSWORD`（可选）：八个命名演示账号共用的登录密码：`demo-alex`、`demo-sam`、`demo-jamie`、`demo-robin`、`demo-tess`、`demo-nora`、`demo-ines`、`demo-nina`。seed 会按唯一的显示名将已注册的 Ines Brooks / Nina Novak 改为对应用户名，保留其邮箱、档案和问卷回答。
 2. `requirements.txt` 新增了 `networkx`；`start.sh` 给 gunicorn 加了 `--timeout 120`，因为手动配对时要等模型返回。
 3. 双账号验收路径：管理员登录 → `/staff/drops/` → 预览本周配对 → 点发布。用 `demo-alex` 和 `demo-sam` 验证双方接受、分别确认见面后才揭示兴趣；用 `demo-tess` 和 `demo-nora` 验证任一方跳过后双方看到配对已结束。两组配对均由 seed 稳定提供；`demo-robin` 的回答全部私密，会显示「本周无配对」。
    如果本周结果已发布且 Tess/Nora 已被分开配对，可在 Render Shell 上对本周已发布结果执行一次受确认保护的修复：`python manage.py force_demo_pair --drop-date YYYY-MM-DD --confirm`。这会移除 Tess/Nora 当前的配对并将两人配成一对；他们原来的配对对象会变成未配对。先在 `/staff/drops/` 确认该 drop 日期。

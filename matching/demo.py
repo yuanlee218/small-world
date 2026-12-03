@@ -10,6 +10,7 @@ import random
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import make_password
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from accounts.models import V2_POLICY, KnownClassmate, ProfileAnswer, StudentProfile
@@ -46,6 +47,8 @@ NAMED_ACCOUNTS = [
      [("childhood", "Lego, entire cities on my bedroom floor", False, "lego-building-pair")], [], "management"),
     ("demo-nora", "Nora", "Reyes",
      [("weekend", "Building a Lego set start to finish in one sitting", False, "lego-building-pair")], [], "law"),
+    ("demo-ines", "Ines", "Brooks", [], [], "management"),
+    ("demo-nina", "Nina", "Novak", [], [], "management"),
 ]
 
 
@@ -143,13 +146,32 @@ def _create_community(tags, prompts):
     KnownClassmate.objects.bulk_create(known, ignore_conflicts=True)
 
 
+@transaction.atomic
 def _create_named_accounts(tags, prompts, password, drop_date):
     User = get_user_model()
     for username, first, last, answers, known, school in NAMED_ACCOUNTS:
-        user, created = User.objects.get_or_create(
-            username=username,
-            defaults={"first_name": first, "last_name": last, "email": f"{username}@yale.edu"},
-        )
+        user = User.objects.filter(username=username).first()
+        created = user is None
+        if created and username in {"demo-ines", "demo-nina"}:
+            display_name = f"{first} {last}"
+            candidates = User.objects.filter(
+                Q(first_name__iexact=display_name)
+                | Q(first_name__iexact=first, last_name__iexact=last)
+            ).exclude(username__startswith=PREFIX)
+            if candidates.count() > 1:
+                raise ValueError(f"Multiple existing accounts match {display_name}; refusing to rename either.")
+            user = candidates.first()
+            if user is not None:
+                user.username = username
+                user.save(update_fields=["username"])
+                created = False
+        if user is None:
+            user = User.objects.create_user(
+                username=username,
+                email=f"{username}@yale.edu",
+                first_name=first,
+                last_name=last,
+            )
         if password and not user.check_password(password):
             user.set_password(password)
             user.save(update_fields=["password"])
