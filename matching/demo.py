@@ -18,7 +18,7 @@ from accounts.questionnaire_backend import resolve_known_classmates
 from drops.models import WeeklyOptIn
 from drops.views import upcoming_drop
 
-from .demo_catalog import CATALOG, FILM_CAMERA_REPAIR, FIRST_NAMES, LAST_NAMES
+from .demo_catalog import CATALOG, FILM_CAMERA_REPAIR, LEGO_BUILDING_PAIR, FIRST_NAMES, LAST_NAMES
 from .models import AnswerTag, AnswerTagging, Tag, text_hash
 
 PREFIX = "sw-demo-"
@@ -26,27 +26,31 @@ COMMUNITY_SIZE = 200
 OPT_IN_SHARE = 0.75
 PRIVATE_SHARE = 0.12
 
-# The four named accounts mirror docs/mgt656/contracts/dataset/examples.
-# (username, first name, last name, [(question_key, text, is_private, tag slug)], known emails)
+# Named accounts provide stable pairs for staging acceptance flows.
+# (username, first name, last name, [(question_key, text, is_private, tag slug)], known emails, school)
 NAMED_ACCOUNTS = [
     ("demo-alex", "Alex", "Chen",
      [("niche_topic", "I repair old film cameras.", False, "film-camera-repair"),
-      ("collect", "Rare fountain pens and far too much ink", True, "fountain-pens")], []),
+      ("collect", "Rare fountain pens and far too much ink", True, "fountain-pens")], [], "management"),
     ("demo-sam", "Sam", "Rivera",
      [("weekend", "On weekends I restore vintage analog cameras.", False, "film-camera-repair"),
-      ("collect", "Fountain pens, mostly ones I cannot afford", True, "fountain-pens")], []),
+      ("collect", "Fountain pens, mostly ones I cannot afford", True, "fountain-pens")], [], "management"),
     ("demo-jamie", "Jamie", "Park",
      [("teach", "How to keep a sourdough starter alive", False, "sourdough-baking"),
       ("learn", "Tennis, I never learned to serve properly", False, "tennis")],
-     ["demo-alex@yale.edu"]),
+     ["demo-alex@yale.edu"], "management"),
     ("demo-robin", "Robin", "Lee",
      [("collect", "I collect rare fountain pens.", True, "fountain-pens"),
-      ("replay", "The Office, start to finish, again", True, "the-office-tv-show")], []),
+      ("replay", "The Office, start to finish, again", True, "the-office-tv-show")], [], "management"),
+    ("demo-tess", "Tess", "Tanaka",
+     [("childhood", "Lego, entire cities on my bedroom floor", False, "lego-building-pair")], [], "management"),
+    ("demo-nora", "Nora", "Reyes",
+     [("weekend", "Building a Lego set start to finish in one sitting", False, "lego-building-pair")], [], "law"),
 ]
 
 
 def _ensure_tags():
-    rows = [entry[:5] for entry in CATALOG] + [FILM_CAMERA_REPAIR]
+    rows = [entry[:5] for entry in CATALOG] + [FILM_CAMERA_REPAIR, LEGO_BUILDING_PAIR]
     existing = set(Tag.objects.filter(slug__in=[r[0] for r in rows]).values_list("slug", flat=True))
     Tag.objects.bulk_create(
         Tag(slug=slug, label=label, theme=theme, hint=hint, activity=activity, hint_source="seed")
@@ -141,7 +145,7 @@ def _create_community(tags, prompts):
 
 def _create_named_accounts(tags, prompts, password, drop_date):
     User = get_user_model()
-    for username, first, last, answers, known in NAMED_ACCOUNTS:
+    for username, first, last, answers, known, school in NAMED_ACCOUNTS:
         user, created = User.objects.get_or_create(
             username=username,
             defaults={"first_name": first, "last_name": last, "email": f"{username}@yale.edu"},
@@ -156,7 +160,7 @@ def _create_named_accounts(tags, prompts, password, drop_date):
         if not created:
             continue  # never overwrite what someone did with a demo account
         StudentProfile.objects.create(
-            user=user, school="management", class_year="2027",
+            user=user, school=school, class_year="2027",
             privacy_policy_version=V2_POLICY, privacy_accepted_at=timezone.now(),
         )
         _store_answers(user, answers, tags, prompts)

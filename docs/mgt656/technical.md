@@ -183,9 +183,9 @@ profiles.
 ### 5. Deployment configuration and PostgreSQL verification
 
 Render staging and production need `OPENROUTER_API_KEY` and
-`ORGANIZER_PASSWORD`; `DEMO_PASSWORD` is optional and enables the four named
-demo logins. Configure secret values in each Render service's environment
-settings, never in Git, this document, logs or grader notes. `DATABASE_URL`
+`ORGANIZER_PASSWORD`; `DEMO_PASSWORD` is optional and enables the six named
+demo logins with a shared password. Configure secret values in each Render
+service's environment settings, never in Git, this document, logs or grader notes. `DATABASE_URL`
 must point to PostgreSQL in each deployed service. The seed command still
 requires `GRADER_PASSWORD` for the separate unprivileged grader login. Include
 the organizer username (`organizer`) in the course grader notes, not a

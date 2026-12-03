@@ -399,6 +399,13 @@ FILM_CAMERA_REPAIR = (
     "Bring one thing you fixed, or one you are afraid to open.",
 )
 
+# Keep the consent-test pair stable among the larger random demo community.
+LEGO_BUILDING_PAIR = (
+    "lego-building-pair", "lego building", "construction toys",
+    "You both still hear the sound of a thousand small pieces being stirred in a bin.",
+    "Make something tiny in ten minutes and guess what the other made.",
+)
+
 FIRST_NAMES = [
     "Aiden", "Maya", "Noah", "Priya", "Lucas", "Mei", "Ethan", "Sofia", "Kai", "Zara",
     "Leo", "Nina", "Omar", "Elena", "Jun", "Clara", "Mateo", "Hana", "Felix", "Amara",

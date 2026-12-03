@@ -856,7 +856,7 @@ class SeedAndExportTests(TestCase):
             call_command("seed", stdout=StringIO())
         self.assertEqual((User.objects.count(), ProfileAnswer.objects.count(), AnswerTag.objects.count()),
                          (users, answers, tags))
-        self.assertEqual(users, 200 + 4 + 2)
+        self.assertEqual(users, 200 + 6 + 2)
         self.assertTrue(User.objects.get(username="organizer").is_staff)
         self.assertFalse(User.objects.get(username="grader").is_staff)
         self.assertTrue(self.client.login(username="demo-alex", password="demo-pass"))
@@ -865,6 +865,23 @@ class SeedAndExportTests(TestCase):
         pairs = {frozenset((m.student_a.username, m.student_b.username)) for m in
                  Match.objects.select_related("student_a", "student_b")}
         self.assertIn(frozenset(("demo-alex", "demo-sam")), pairs)
+        self.assertIn(frozenset(("demo-tess", "demo-nora")), pairs)
+        lego_match = Match.objects.get(
+            student_a__username__in=["demo-tess", "demo-nora"],
+            student_b__username__in=["demo-tess", "demo-nora"],
+        )
+        self.assertEqual(lego_match.shared_tag.slug, "lego-building-pair")
+        self.assertEqual(
+            lego_match.hint,
+            "You both still hear the sound of a thousand small pieces being stirred in a bin.",
+        )
+        self.assertEqual(
+            lego_match.suggested_activity,
+            "Make something tiny in ten minutes and guess what the other made.",
+        )
+        self.assertEqual(lego_match.score_breakdown["shared_public"], 1)
+        self.assertEqual(lego_match.score_breakdown["shared_private"], 0)
+        self.assertIn("different_school", lego_match.score_breakdown["multipliers"])
         robin = User.objects.get(username="demo-robin")
         self.assertEqual(current_match_state(robin), ("no_match", None))  # every answer is private
 
@@ -875,7 +892,7 @@ class SeedAndExportTests(TestCase):
         self.assertEqual(
             set(WeeklyOptIn.objects.filter(drop_date=next_drop, student__username__startswith="demo-")
                 .values_list("student__username", flat=True)),
-            {"demo-alex", "demo-sam", "demo-jamie", "demo-robin"},
+            {"demo-alex", "demo-sam", "demo-jamie", "demo-robin", "demo-tess", "demo-nora"},
         )
 
         out = StringIO()
