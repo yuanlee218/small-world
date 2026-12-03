@@ -53,9 +53,9 @@
 1. **Render 环境变量**（staging 和 production 都要加）：
    - `OPENROUTER_API_KEY`：没有它，新回答不会被打标签，新标签只有通用谜面。
    - `ORGANIZER_PASSWORD`：有它 seed 才会创建管理员账号 `organizer`。提交作业时把这个账号写进 grader notes。
-   - `DEMO_PASSWORD`（可选）：让 `demo-alex`、`demo-sam`、`demo-jamie`、`demo-robin` 可以登录，用于双账号演示。
+   - `DEMO_PASSWORD`（可选）：六个命名演示账号共用的登录密码：`demo-alex`、`demo-sam`、`demo-jamie`、`demo-robin`、`demo-tess`、`demo-nora`。
 2. `requirements.txt` 新增了 `networkx`；`start.sh` 给 gunicorn 加了 `--timeout 120`，因为手动配对时要等模型返回。
-3. 双账号演示路径：管理员登录 → `/staff/drops/` → 预览本周配对 → 点发布 → 用 `demo-alex` 和 `demo-sam` 分别登录看配对卡。这两人的回答措辞不同（"repair old film cameras" / "restore vintage analog cameras"），归到同一个标签并配成一对。每次 seed 都会确保四个命名演示账号报名即将到来的一周；`demo-robin` 的回答全部私密，会显示「本周无配对」。
+3. 双账号验收路径：管理员登录 → `/staff/drops/` → 预览本周配对 → 点发布。用 `demo-alex` 和 `demo-sam` 验证双方接受、分别确认见面后才揭示兴趣；用 `demo-tess` 和 `demo-nora` 验证任一方跳过后双方看到配对已结束。两组配对均由 seed 稳定提供；`demo-robin` 的回答全部私密，会显示「本周无配对」。
 4. 假数据目录已扩展到 63 个兴趣，包含更多长尾主题和更自然的回答变体，位置在 `matching/demo_catalog.py`。标签、谜面和活动均预先写好，seed 不调用模型。固定样例中 200 人、557 条回答有 164 种不同文本；75% 报名时仍几乎人人能配上，所以它只能用于演示和测试，不能预测真实试点覆盖率。目录变更不会覆盖 staging 上已存在的 `sw-demo-*` 资料；不要为刷新数据删除 staging 数据。
 5. `docs/mgt656/technical.md` 已补充假数据说明、Render 环境变量要求和 PostgreSQL staging 检查清单。
 6. PostgreSQL 上还没验证过；本地 SQLite 全套自动测试通过。部署到 staging 后仍需 Doris 按技术文档跑完整流程。

@@ -109,7 +109,7 @@ Set these in the host's environment settings:
 | `OPENROUTER_API_KEY` | Server-side key for tagging and hints. Optional, but new answers are not tagged without it. |
 | `OPENROUTER_MODEL` | Optional, defaults to `openai/gpt-4o-mini`. Must support structured output. |
 | `ORGANIZER_PASSWORD` | Creates the staff account `organizer`, which can run matching. |
-| `DEMO_PASSWORD` | Optional. Lets the four named demo accounts sign in. |
+| `DEMO_PASSWORD` | Optional. Shared password that lets the six named demo accounts sign in. |
 | `SEED_DEMO_DATA` | Optional. Set to `0` to skip the fictional students. |
 | `TEAM_MEMBERS` | Optional space-separated override. Defaults to the four team members’ full names. |
 
