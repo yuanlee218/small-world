@@ -56,6 +56,7 @@
    - `DEMO_PASSWORD`（可选）：六个命名演示账号共用的登录密码：`demo-alex`、`demo-sam`、`demo-jamie`、`demo-robin`、`demo-tess`、`demo-nora`。
 2. `requirements.txt` 新增了 `networkx`；`start.sh` 给 gunicorn 加了 `--timeout 120`，因为手动配对时要等模型返回。
 3. 双账号验收路径：管理员登录 → `/staff/drops/` → 预览本周配对 → 点发布。用 `demo-alex` 和 `demo-sam` 验证双方接受、分别确认见面后才揭示兴趣；用 `demo-tess` 和 `demo-nora` 验证任一方跳过后双方看到配对已结束。两组配对均由 seed 稳定提供；`demo-robin` 的回答全部私密，会显示「本周无配对」。
+   如果本周结果已发布且 Tess/Nora 已被分开配对，可在 Render Shell 上对本周已发布结果执行一次受确认保护的修复：`python manage.py force_demo_pair --drop-date YYYY-MM-DD --confirm`。这会移除 Tess/Nora 当前的配对并将两人配成一对；他们原来的配对对象会变成未配对。先在 `/staff/drops/` 确认该 drop 日期。
 4. 假数据目录已扩展到 63 个兴趣，包含更多长尾主题和更自然的回答变体，位置在 `matching/demo_catalog.py`。标签、谜面和活动均预先写好，seed 不调用模型。固定样例中 200 人、557 条回答有 164 种不同文本；75% 报名时仍几乎人人能配上，所以它只能用于演示和测试，不能预测真实试点覆盖率。目录变更不会覆盖 staging 上已存在的 `sw-demo-*` 资料；不要为刷新数据删除 staging 数据。
 5. `docs/mgt656/technical.md` 已补充假数据说明、Render 环境变量要求和 PostgreSQL staging 检查清单。
 6. PostgreSQL 上还没验证过；本地 SQLite 全套自动测试通过。部署到 staging 后仍需 Doris 按技术文档跑完整流程。
