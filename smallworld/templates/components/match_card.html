@@ -15,7 +15,7 @@
       </div>
     {% endif %}
 
-    {% if match.state == 'revealed' %}
+    {% if match.state == 'revealed' and match.shared_interest %}
       <div class="reveal">
         <h3>You both enjoy</h3>
         <p>{{ match.shared_interest }}</p>
