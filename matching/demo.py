@@ -9,6 +9,7 @@ import random
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import make_password
+from django.core.management.base import CommandError
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -152,19 +153,39 @@ def _create_named_accounts(tags, prompts, password, drop_date):
     for username, first, last, answers, known, school in NAMED_ACCOUNTS:
         user = User.objects.filter(username=username).first()
         created = user is None
-        if created and username in {"demo-ines", "demo-nina"}:
+        if username in {"demo-ines", "demo-nina"}:
             display_name = f"{first} {last}"
             candidates = User.objects.filter(
                 Q(first_name__iexact=display_name)
                 | Q(first_name__iexact=first, last_name__iexact=last)
-            ).exclude(username__startswith=PREFIX)
+            ).exclude(username__startswith=PREFIX).exclude(username=username)
             if candidates.count() > 1:
-                raise ValueError(f"Multiple existing accounts match {display_name}; refusing to rename either.")
-            user = candidates.first()
-            if user is not None:
-                user.username = username
-                user.save(update_fields=["username"])
-                created = False
+                raise CommandError(f"Multiple existing accounts match {display_name}; refusing to rename either.")
+            candidate = candidates.first()
+            if candidate is not None and (user is None or candidate.pk != user.pk):
+                if user is not None:
+                    if user.profile_answers.exclude(answer="").exists():
+                        raise CommandError(
+                            f"Both {username} and {display_name} have answers; refusing to merge their accounts."
+                        )
+                    from matching.models import Match
+
+                    if Match.objects.filter(Q(student_a=user) | Q(student_b=user)).exists():
+                        raise CommandError(
+                            f"{username} already has match history; refusing to replace that account."
+                        )
+                    if KnownClassmate.objects.filter(user=user).exists():
+                        raise CommandError(
+                            f"{username} has saved classmates; refusing to replace that account."
+                        )
+                    WeeklyOptIn.objects.get_or_create(
+                        drop_date=drop_date, student=candidate
+                    )
+                    KnownClassmate.objects.filter(known_user=user).update(known_user=candidate)
+                    user.delete()
+                candidate.username = username
+                candidate.save(update_fields=["username"])
+                user, created = candidate, False
         if user is None:
             user = User.objects.create_user(
                 username=username,
