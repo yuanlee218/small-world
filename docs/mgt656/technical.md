@@ -191,6 +191,12 @@ requires `GRADER_PASSWORD` for the separate unprivileged grader login. Include
 the organizer username (`organizer`) in the course grader notes, not a
 password.
 
+For staging acceptance only, if the current drop was already published before
+the Tess/Nora fixture was added, use Render Shell to run
+`python manage.py force_demo_pair --drop-date YYYY-MM-DD --confirm` with the
+published drop date. This replaces only their current assignments; their former
+partners become unmatched. The command refuses to run without `--confirm`.
+
 ### Deployment acceptance (December 2, 2026)
 
 The team reports that staging and production were live, migrations and seed
