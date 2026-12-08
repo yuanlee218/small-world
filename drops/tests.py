@@ -9,6 +9,8 @@ from django.db import IntegrityError, connection, connections, transaction
 from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
 
+from matching.models import DropRun, Match
+
 from .models import WeeklyOptIn
 from .views import upcoming_drop
 
@@ -82,6 +84,53 @@ class WeeklyDropTests(TestCase):
         response = browser.post(self.url, {"action": "join", "drop_date": self.drop_date})
         self.assertEqual(response.status_code, 403)
         self.assertFalse(WeeklyOptIn.objects.exists())
+
+    def test_match_history_shows_only_own_published_earlier_drops(self):
+        unrelated = get_user_model().objects.create_user(username="unrelated")
+        unrelated_partner = get_user_model().objects.create_user(username="unrelated-partner")
+
+        def create_match(drop_date, student_a, student_b, published=True):
+            run = DropRun.objects.create(
+                drop_date=drop_date,
+                status=DropRun.COMPLETE if published else DropRun.PENDING,
+                algorithm_version="test",
+            )
+            a, b = sorted((student_a, student_b), key=lambda user: user.pk)
+            return Match.objects.create(
+                run=run,
+                drop_date=drop_date,
+                student_a=a,
+                student_b=b,
+                score=1,
+                algorithm_version="test",
+                published_at=datetime.now(timezone.utc) if published else None,
+            )
+
+        newest = create_match(date(2026, 11, 11), self.student, self.other)
+        oldest = create_match(date(2026, 11, 4), self.student, self.other)
+        current = create_match(self.drop_date, self.student, self.other)
+        create_match(date(2026, 11, 2), self.student, self.other, published=False)
+        create_match(date(2026, 11, 9), unrelated, unrelated_partner)
+
+        response = self.client.get(self.url)
+
+        self.assertIn("no-store", response.headers["Cache-Control"])
+        self.assertEqual(
+            [entry["drop_date"] for entry in response.context["match_history"]],
+            [date(2026, 11, 11), date(2026, 11, 4)],
+        )
+        self.assertContains(response, "Your match history")
+        self.assertContains(response, "classmate")
+        self.assertContains(
+            response, reverse("match-interact", args=[newest.public_id])
+        )
+        self.assertContains(
+            response, reverse("match-interact", args=[oldest.public_id])
+        )
+        self.assertNotContains(
+            response, reverse("match-interact", args=[current.public_id])
+        )
+        self.assertNotContains(response, "unrelated-partner")
 
     def test_cutoff_uses_new_york_time_across_daylight_saving_change(self):
         # At the October cutoff, the following drop is in standard time.
