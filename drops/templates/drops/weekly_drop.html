@@ -71,5 +71,25 @@
         </ol>
       </div>
     </section>
+    <section class="card" style="margin-top:20px">
+      <div class="card-header">
+        <h2>Your match history</h2>
+        <span class="badge">{{ match_history|length }}</span>
+      </div>
+      <div class="card-body">
+        {% if match_history %}
+          <ul class="list">
+            {% for match in match_history %}
+              <li>
+                <span>{{ match.drop_date|date:"M j, Y" }} · {{ match.partner_name }}</span>
+                <a href="{{ match.url }}">View match</a>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="section-copy">Your published matches will appear here.</p>
+        {% endif %}
+      </div>
+    </section>
   </div>
 {% endblock %}
