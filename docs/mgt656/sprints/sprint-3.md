@@ -1,6 +1,6 @@
 # Sprint 3 — Delivery Report
 
-Status snapshot: December 2, 2026.
+Status snapshot: December 3, 2026.
 
 ## Sprint goal
 
@@ -23,9 +23,18 @@ introduction.
   and [PR #10](https://github.com/yuanlee218/small-world/pull/10).
   AI-tagging issue #8 was delivered by
   [PR #12](https://github.com/yuanlee218/small-world/pull/12).
-- The full Django suite passed locally on the merged code: 86 tests passed,
-  with one skipped. The suite mocks model requests; it does not replace a live
-  OpenRouter or PostgreSQL staging check.
+- **Post-match consent:** [PR #24](https://github.com/yuanlee218/small-world/pull/24)
+  delivered accept/skip and mutual meeting confirmation, revealing the shared
+  interest only after both people confirm. PRs
+  [#25](https://github.com/yuanlee218/small-world/pull/25) and
+  [#27](https://github.com/yuanlee218/small-world/pull/27) added stable staging
+  demo pairs and named logins; [PR #26](https://github.com/yuanlee218/small-world/pull/26)
+  added a repair command for a demo pair in an already-published drop, and
+  [PR #28](https://github.com/yuanlee218/small-world/pull/28) recovers existing
+  Ines and Nina questionnaire accounts without discarding their answers.
+- The full Django suite passed locally on the latest merged feature code:
+  127 tests passed, with one skipped. The suite mocks model requests; it does
+  not replace a live OpenRouter or PostgreSQL staging check.
 
 ## Deployment verification
 
@@ -62,6 +71,42 @@ These are team-reported live checks, not independently reproduced in this
 documentation change. Passwords and API keys must remain in service settings
 or the course submission form, never in this repository.
 
+## Technical-challenge progress
+
+The team has started the technical-challenge work listed in
+[technical.md](../technical.md), beyond the core student journey:
+
+- **Structured AI output and safe behavior:** Server-side schema validation,
+  privacy filtering, canonical tags, hint leak checks, and explicit model
+  failure handling were implemented in PR #16. The team reports live
+  questionnaire tagging and matching on staging with `OPENROUTER_API_KEY`.
+- **Model evaluation:** The tagging and hint evaluation harnesses and test
+  sets are implemented. The December 2 real-model snapshot in
+  [technical.md](../technical.md) reports tagging improved from 38/52 baseline
+  cases to 61/66 and 64/66 in two runs; hint labels improved from 15/24 to
+  24/24. These are small, variable snapshots, not a guarantee of future model
+  output.
+- **Organizer role and workflow:** Staff-only preview, recompute, and publish
+  behavior is implemented and covered by automated tests; the team reports
+  using the organizer workflow on staging. PostgreSQL-specific concurrent
+  request behavior is still unverified.
+- **Deployment and demo data:** Render staging/production configuration,
+  repeatable seed data, named acceptance accounts, and the staging smoke tests
+  above provide supporting deployment work. Live staging verification remains
+  team-reported.
+
+## Post-match acceptance on staging
+
+- **Passed:** The team tested the full mutual-consent flow on staging with one pair:
+  A accepted, then B accepted; A confirmed the meeting alone and neither
+  participant could see the complete shared interest; after B confirmed, both
+  participants could see it.
+- **Deferred to next week:** The skip flow has not yet been tested. Testing was
+  postponed because the Wednesday 8:00 p.m. drop cutoff had passed and the
+  following week's drop had not yet been published. Once that drop is
+  published, test that either participant can skip and that both see the
+  pairing is closed.
+
 ## Working with an AI agent
 
 During review of PR #16, an AI reviewer found that the sensitive-interest
@@ -72,11 +117,11 @@ PostgreSQL checks remain separate team responsibilities.
 
 ## Next sprint backlog
 
-Implement meeting confirmation and reveal the shared interest only after both
-students confirm they met ([Sprint 4 issue #6](https://github.com/yuanlee218/small-world/issues/6)).
-Add accept/skip and post-meeting feedback so matching can apply the agreed
-re-pairing rules. Before Sprint 4's bot run, clear the production A/B exposure
-and click test data, verify `/a7d994a/stats`, and tell the team not to generate
-new test traffic after cleanup. Decide whether to automate the weekly run and
-whether to enable broader-theme matching. Confirm whether branch protection
-requires the CI check.
+Next week, publish a new drop and complete the deferred skip acceptance test:
+either participant skips, and both see that the pairing is closed. The
+mutual-consent/reveal flow is implemented and its staging acceptance has
+passed; do not track it as unstarted work. Remaining technical follow-up:
+verify PostgreSQL concurrent organizer requests, clear production A/B
+exposure/click test data before the next bot run, decide whether to automate
+weekly matching or enable broader-theme matching, and confirm whether branch
+protection requires CI.
