@@ -41,7 +41,7 @@
     {% if questionnaire_enabled %}
       <section class="card interest-dashboard" id="interests">
         <div class="card-header"><p class="eyebrow">Your interests</p><span class="badge">{{ saved_answer_count }} answered</span></div>
-        <div class="card-body"><h2>The little things.<br>The very you things.</h2><p>{% if has_answers %}Your conversation starters are ready. Add a new obsession or revisit an old favorite.{% else %}Pick a couple of prompts. Tell us something we’d never guess from your LinkedIn.{% endif %}</p><div class="mini-stickers" aria-hidden="true"><span>✳ rabbit holes</span><span>↗ side quests</span><span>↻ on repeat</span></div></div>
+        <div class="card-body"><h2>The little things.<br>The very you things.</h2><p>{% if has_answers %}Your interests are ready. Add a new obsession anytime.{% else %}Answer two prompts. Show your curious side.{% endif %}</p><div class="mini-stickers" aria-hidden="true"><span>↝ rabbit holes</span><span>↗ side quests</span><span>↻ on repeat</span></div></div>
         <div class="card-footer"><a class="button" href="{% url 'questionnaire' %}">Edit your questionnaire <span aria-hidden="true">↗</span></a></div>
       </section>
     {% else %}
@@ -83,11 +83,11 @@
         <div class="invitation-heading"><h2 id="drop-title">This week’s drop</h2><span class="drop-status">{% if joined %}You’re on the list{% else %}Open for hellos{% endif %}</span></div>
         {% include 'components/schedule.html' %}
         <h3>{% if joined %}A new hello is on the horizon.{% else %}Make room for<br>someone new.{% endif %}</h3>
-        <p>{% if joined %}Your registration is saved. You can manage it before the deadline.{% else %}A classmate. A shared curiosity. A reason to step outside your usual circle.{% endif %}</p>
+        <p>{% if joined %}You’re in. Find your connection now.{% else %}A classmate. A shared curiosity. A reason to step outside your usual circle.{% endif %}</p>
         {% if form.instance.is_private %}<p class="help">Your current answer is private and won’t be used for matching.</p>{% endif %}
-        <a class="button {% if joined %}secondary{% endif %}" href="{% url 'weekly-drop' %}">{% if joined %}Manage registration{% else %}Join this week’s drop{% endif %}<span aria-hidden="true">↗</span></a>
+        <a class="button {% if joined %}secondary{% endif %}" href="{% url 'weekly-drop' %}">{% if joined %}Find or view your match{% else %}Join this week’s drop{% endif %}<span aria-hidden="true">↗</span></a>
       </section>
-      <p class="drop-footnote">A little mystery, a real connection.<br><span>Get a hint when you’re matched. Discover your shared interest after you both confirm you’ve met.</span></p>
+      <p class="drop-footnote">A little mystery, a real connection.<br><span>Get a hint. Meet. Both confirm to reveal.</span></p>
     </aside>
   </div>
   {% if match %}

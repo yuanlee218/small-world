@@ -59,7 +59,7 @@ class QuestionnaireForm(forms.Form):
     known_classmates = forms.CharField(
         label="Classmates you already know well", required=False, max_length=5000,
         widget=forms.Textarea(attrs={"rows": 4, "placeholder": "classmate@yale.edu\nanother.classmate@yale.edu"}),
-        help_text="Optional. Enter their Yale email addresses, one per line. We won’t match you with them, even if only one of you lists the other. This list won’t be shown to classmates.",
+        help_text="One Yale email per line. Either person’s list prevents a match. Your list stays private.",
     )
 
     def __init__(self, *args, user_email="", **kwargs):

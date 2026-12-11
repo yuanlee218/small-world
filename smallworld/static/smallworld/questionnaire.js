@@ -167,7 +167,7 @@
     if (!event.target.name) return;
     dirty = true;
     form.querySelector("[data-unsaved-status]").textContent =
-      "Unsaved changes · finish both steps to save.";
+      "Unsaved changes · save to continue to the weekly drop.";
   });
   // Reveal the right card before the browser focuses an overlong legacy answer.
   form.addEventListener(
@@ -194,7 +194,23 @@
           ?.focus();
     }),
   );
-  form.addEventListener("submit", () => {
+  form.addEventListener("submit", (event) => {
+    if (count() < 2) {
+      event.preventDefault();
+      showStep("interests");
+      const message = form.querySelector("[data-minimum-message]");
+      message.hidden = false;
+      message.focus();
+      return;
+    }
+    if (!form.elements.school.value || !form.elements.class_year.value) {
+      event.preventDefault();
+      showStep("campus");
+      const message = form.querySelector("[data-campus-save-message]");
+      message.hidden = false;
+      message.focus();
+      return;
+    }
     dirty = false;
   });
   window.addEventListener("beforeunload", (event) => {

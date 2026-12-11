@@ -5,7 +5,7 @@
     <div class="hero-copy">
       <p class="hero-kicker">a little more in common</p>
       <h1 class="poster-title"><span class="title-first">Your kind</span><span class="title-second"><span class="title-of">of</span> <em>people.</em></span></h1>
-      <p class="hero-intro">Meet a Yale classmate through the wonderfully specific things you have in common.</p>
+      <p class="hero-intro">Meet a Yale classmate who shares your niche interests.</p>
       <div class="hero-join">
         <a class="button button-big" href="{% if user.is_authenticated %}{% url 'questionnaire' %}{% else %}{% url 'signup' %}{% endif %}">Find your people <span aria-hidden="true">↗</span></a>
         {% if not user.is_authenticated %}<p class="login-invitation">Already part of the world? <a href="{% url 'login' %}">Log in</a></p>{% endif %}
@@ -14,28 +14,28 @@
     </div>
     {% include "components/playground.html" %}
   </section>
-  <div class="interest-ribbon" role="group" aria-label="Every little interest belongs"><span>the niche obsessions</span><b aria-hidden="true">✳</b><span>the side quests</span><b aria-hidden="true">✳</b><span>the “wait, you too?”</span><b aria-hidden="true">✳</b><span>all welcome here</span></div>
+  <div class="interest-ribbon" role="group" aria-label="Every little interest belongs"><span>the niche obsessions</span><b aria-hidden="true">·</b><span>the side quests</span><b aria-hidden="true">·</b><span>the “wait, you too?”</span><b aria-hidden="true">·</b><span>all welcome here</span></div>
   <section class="overlap-section" id="how-it-works">
-    <div class="section-heading"><p class="eyebrow">A small world moment</p><h2>Different people.<br>One lovely <em>overlap.</em></h2><p>We look for the little things you share.<br>No swiping. No browsing profiles. Just a reason to say hello.</p></div>
+    <div class="section-heading"><p class="eyebrow">A small world moment</p><h2>Different people.<br>One lovely <em>overlap.</em></h2><p>A shared interest. A reason to say hello.<br>No swiping or browsing profiles.</p></div>
     <div class="overlap-demo" data-overlap>
       <div class="overlap-people">
         <div class="person-note"><span class="note-avatar avatar-peach" aria-hidden="true">a</span><p>“<span data-demo-a>I rescue old film cameras.</span>”</p><span class="small">Example classmate A</span></div>
         <span class="connection-thread" aria-hidden="true">↔</span>
         <div class="person-note"><span class="note-avatar avatar-lilac" aria-hidden="true">b</span><p>“<span data-demo-b>My weekends are spent fixing a Pentax.</span>”</p><span class="small">Example classmate B</span></div>
       </div>
-      <div class="overlap-result" aria-live="polite"><span aria-hidden="true">✳</span> <span data-demo-result>Old cameras, new friends.</span></div>
+      <div class="overlap-result" aria-live="polite"><span aria-hidden="true">↔</span> <span data-demo-result>Old cameras, new friends.</span></div>
       <button type="button" class="text-button demo-shuffle" data-demo-shuffle hidden>Another little connection <span aria-hidden="true">↻</span></button>
-      <p class="help">Illustrative examples. Your real shared interest stays a surprise until you both confirm you’ve met.</p>
+      <p class="help">Illustrative examples. Real interests reveal after you both confirm meeting.</p>
     </div>
   </section>
   <section class="how-section" aria-labelledby="how-title">
     <h2 id="how-title">Less small talk.<br>More <span class="handwritten">“same here!”</span></h2>
     <div class="how-steps">
-      <article><span class="step-doodle" aria-hidden="true">01 ↗</span><h3>Bring your little things.</h3><p>Pick two prompts and tell us what you’re into. The more specific, the more you.</p></article>
-      <article><span class="step-doodle" aria-hidden="true">02 ✳</span><h3>Make room for a hello.</h3><p>Join a weekly drop when you feel like meeting someone. We’ll look for a classmate who shares an interest.</p></article>
-      <article><span class="step-doodle" aria-hidden="true">03 ↔</span><h3>Take it into the real world.</h3><p>Get a conversation hint. If you both want to meet, make a plan. Confirm afterward to reveal your shared interest.</p></article>
+      <article><span class="step-doodle" aria-hidden="true">01 ↗</span><h3>Bring your little things.</h3><p>Answer two prompts. Get wonderfully specific.</p></article>
+      <article><span class="step-doodle" aria-hidden="true">02 →</span><h3>Make room for a hello.</h3><p>Join a drop. Find a classmate with a shared interest.</p></article>
+      <article><span class="step-doodle" aria-hidden="true">03 ↔</span><h3>Take it into the real world.</h3><p>Both accept. Meet. Confirm to reveal your shared interest.</p></article>
     </div>
-    <p class="help">Each drop is optional, and a match isn’t guaranteed. Private answers help matching but never appear in hints or reveals.</p>
+    <p class="help">Join when you like. Matching depends on shared interests.<br>Private answers help matching and stay hidden.</p>
   </section>
-  <section class="closing-note"><span aria-hidden="true">✺</span><div><h2>Your next “you too?”<br>starts with you.</h2><a class="button" href="{% if user.is_authenticated %}{% url 'questionnaire' %}{% else %}{% url 'signup' %}{% endif %}">Let’s find out <span aria-hidden="true">↗</span></a></div></section>
+  <section class="closing-note"><div class="closing-friends" aria-hidden="true"><span class="friend friend-lime"><i></i><i></i><b></b></span><span class="friend friend-lilac"><i></i><i></i><b></b></span></div><div><h2>Your next “you too?”<br>starts with you.</h2><a class="button" href="{% if user.is_authenticated %}{% url 'questionnaire' %}{% else %}{% url 'signup' %}{% endif %}">Let’s find out <span aria-hidden="true">↗</span></a></div></section>
 {% endblock %}

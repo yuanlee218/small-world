@@ -135,7 +135,9 @@ class QuestionnairePageTests(TestCase):
             "school": "law", "class_year": "2028", "known_classmates": "friend@yale.edu",
             "answer_teach": "A tennis serve", "answer_learn": "Salsa", "private_learn": "on",
         })
-        self.assertRedirects(response, reverse("questionnaire"))
+        self.assertRedirects(response, reverse("weekly-drop"))
+        from drops.models import WeeklyOptIn
+        self.assertFalse(WeeklyOptIn.objects.filter(student=self.user).exists())
         page = self.client.get(reverse("questionnaire"))
         self.assertContains(page, "A tennis serve")
         self.assertContains(page, "Something I&#x27;ve always wanted to learn")

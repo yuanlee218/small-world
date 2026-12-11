@@ -43,6 +43,6 @@ def questionnaire(request, preview=False):
                 form.add_error(None, "We couldn’t save these changes. Review your answers and try again.")
             else:
                 messages.success(request, "Your questionnaire has been saved.")
-                return redirect("questionnaire")
+                return redirect("weekly-drop")
     return render(request, "questionnaire.html", {"questionnaire_form": form, "preview": preview,
                   "validated": validated, "rows": form.question_rows()})

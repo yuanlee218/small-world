@@ -106,7 +106,7 @@ class QuestionnaireViewTests(TestCase):
         self.assertContains(response, "Film cameras")
         self.assertContains(response, "Jazz records")
         response = self.client.post(reverse("questionnaire"), QuestionnaireValidationTests().data())
-        self.assertRedirects(response, reverse("questionnaire"))
+        self.assertRedirects(response, reverse("weekly-drop"))
         self.assertEqual(DemoBackend.saved[0], self.user.pk)
         self.assertEqual(DemoBackend.saved[1]["known_classmates"], [])
         self.assertContains(self.client.get(reverse("dashboard")), "Edit your questionnaire")

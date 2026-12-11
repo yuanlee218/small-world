@@ -27,6 +27,8 @@ def upcoming_drop(now):
 @login_required
 @require_http_methods(["GET", "POST"])
 def weekly_drop(request):
+    from matching.instant import MESSAGES, find_match_now, withdraw_unmatched
+
     cutoff = upcoming_drop(timezone.now())
     drop_date = cutoff.date()
     registration = {"drop_date": drop_date, "student": request.user}
@@ -38,11 +40,17 @@ def weekly_drop(request):
             closed = True
         elif request.POST.get("action") == "join":
             WeeklyOptIn.objects.get_or_create(**registration)
-            messages.success(request, "You’re signed up for this drop.")
+            match, reason = find_match_now(request.user, drop_date)
+            if match:
+                messages.success(request, "Your connection is ready. Say hello!")
+                return redirect("match-interact", public_id=match.public_id)
+            messages.info(request, MESSAGES[reason])
             return redirect("weekly-drop")
         elif request.POST.get("action") == "withdraw":
-            WeeklyOptIn.objects.filter(**registration).delete()
-            messages.success(request, "You’ve withdrawn from this drop.")
+            if withdraw_unmatched(request.user, drop_date):
+                messages.success(request, "You’ve withdrawn from this drop.")
+            else:
+                messages.info(request, "You already have a match. Open your connection to see the available actions.")
             return redirect("weekly-drop")
         else:
             return HttpResponseBadRequest("Unknown registration action.")
@@ -71,6 +79,8 @@ def weekly_drop(request):
             "joined": WeeklyOptIn.objects.filter(**registration).exists(),
             "closed": closed,
             "match_history": match_history,
+            "current_match": Match.objects.published().for_user(request.user).filter(drop_date=drop_date).first(),
+            "demo_pool": WeeklyOptIn.objects.filter(drop_date=drop_date, student__username__startswith="sw-demo-").exists(),
         },
         status=409 if closed else 200,
     )

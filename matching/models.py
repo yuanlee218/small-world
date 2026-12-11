@@ -193,3 +193,21 @@ def eligible_answer_tags():
         .filter(Q(answer__is_private=False) | Q(answer__privacy_policy_version=V2_POLICY))
         .select_related("answer", "answer__tagging", "tag")
     )
+
+
+class DemoChatMessage(models.Model):
+    """Messages in an explicitly fictional conversation, never real peer chat."""
+    match = models.ForeignKey(Match, on_delete=models.CASCADE, related_name="demo_messages")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    body = models.CharField(max_length=1000)
+    automated = models.BooleanField(default=False)
+    source = models.CharField(max_length=20, default="user")
+    client_id = models.UUIDField(default=uuid.uuid4)
+    in_reply_to = models.OneToOneField("self", null=True, blank=True, on_delete=models.CASCADE,
+                                    related_name="demo_reply")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+        constraints = [models.UniqueConstraint(fields=["match", "author", "client_id"],
+                                               name="unique_demo_chat_submission")]

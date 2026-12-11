@@ -130,3 +130,44 @@ The multi-question frontend and school-based profile handoff are documented in [
 No database migration or extra deployment secret is required. This is immediate registration: email ownership verification and password-reset email delivery are not added. This change does not broaden the Yale school list or known-classmate-email questionnaire rules. No public signup can set staff or superuser status. The unique username constraint also handles simultaneous same-email signups; duplicate existing account emails are rejected by form validation.
 
 Local validation: full Django suite 93 tests (92 passed; one PostgreSQL-only test skipped with SQLite), plus browser signup using a fictional non-school email, automatic questionnaire redirect, logout, email login, and 390px mobile layout. Merge the registration PR and deploy staging before claiming the public URL supports signup.
+
+### Immediate matching in the UI
+
+After saving the questionnaire, choose **Join this drop & find my match**. The
+server immediately tries the current pool and opens the saved match if one is
+eligible. Existing matches are never reshuffled. No overlap, missing tags or an
+empty pool leaves a clear retry state. The organizer's unpublished preview is
+not automatically published by a student.
+
+The existing `seed` command supplies fictional profiles, tags and hints for
+local/staging demonstrations. With two browser profiles, use `demo-alex` and
+`demo-sam` (the `DEMO_PASSWORD` configured when seeding) to try accepting and
+meeting confirmation from both sides. Demo emails are disabled. Never treat a
+seeded demo as a real AI request. New free-text answers need a server-side
+`OPENROUTER_API_KEY`; no key is sent to the browser.
+
+Both participants accept before account-email contact links become available.
+The app opens the user's email client; it does not send email or host a chat.
+Both participants confirm the actual meeting before the shared interest is
+revealed. Active match pages update when the other participant responds.
+
+### Automatic demo responses and conversation
+
+With `SMALL_WORLD_DEMO_INTERACTIONS=1`, a trusted fictional partner automatically
+accepts after the user's acceptance, and automatically confirms after the user's
+demo meeting confirmation. The flag defaults on for local DEBUG and off otherwise.
+The dedicated `small-world-fictional-demo` group is required; a username prefix
+alone does not grant simulator access. Real participants still decide independently.
+
+After both confirmations, the demo opens `/matches/<id>/chat/` with the revealed
+public interest and a labelled virtual conversation. Messages persist in
+`DemoChatMessage` (apply migrations on deployment). AI replies use OpenRouter,
+the revealed public interest and at most eight recent chat messages. Private
+questionnaire answers and account emails are not included in the prompt. API
+failures produce an explicitly offline fallback. This is fictional demo chat,
+not real peer messaging; no email is sent.
+
+Server checks enforce match membership, published/revealed state, demo eligibility,
+current public-interest availability, CSRF and message length. Client tokens
+prevent duplicate message persistence when retrying. Forms also work without
+JavaScript. The earlier manual simulation buttons have been removed.

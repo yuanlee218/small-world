@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}A little hello · Small World{% endblock %}
+{% block body_class %}page-conversation{% endblock %}
+{% block content %}
+  <a class="back" href="{% url 'weekly-drop' %}">← Your connections</a>
+  <div class="conversation-layout">
+    <aside class="connection-story" aria-labelledby="connection-title">
+      <div class="conversation-friends" aria-hidden="true"><span class="friend friend-lime"><i></i><i></i><b></b></span><span class="friend friend-lilac"><i></i><i></i><b></b></span></div>
+      <p class="eyebrow">Connection discovered</p>
+      <h1 id="connection-title">Oh, <br>you <em>too.</em></h1>
+      <p class="shared-caption">Your little overlap</p>
+      <p class="shared-discovery">{{ shared_interest }}</p>
+      <p class="connection-note">A shared curiosity.<br>A whole new conversation.</p>
+    </aside>
+    <section class="conversation-room" aria-labelledby="chat-title" data-demo-chat>
+      <header class="conversation-header">
+        <span class="chat-avatar" aria-hidden="true">{{ partner_name|slice:':1'|upper }}</span>
+        <div><h2 id="chat-title" class="identity-name">{{ partner_name }} <span class="demo-badge" title="Fictional classmate with automated replies. No real classmate receives these messages.">Demo</span></h2></div>
+        <span class="conversation-mark" aria-hidden="true">↗</span>
+      </header>
+      <div class="conversation-log" role="log" aria-label="Your demo conversation" aria-live="polite" aria-relevant="additions" tabindex="0" data-chat-log>
+        <p class="conversation-date">A small world moment</p>
+        <div class="chat-message theirs greeting"><span class="message-author">{{ partner_name }}</span><p>So, {{ shared_interest }} brought us together. What got you into it?</p></div>
+        <div data-chat-messages>
+          {% for message in chat_messages %}
+            <div class="chat-message {% if message.mine %}mine{% else %}theirs{% endif %}" data-message-id="{{ message.id }}"><span class="message-author">{% if message.mine %}You{% else %}{{ partner_name }}{% endif %}</span><p>{{ message.body }}</p></div>
+          {% endfor %}
+        </div>
+        <div class="typing-note" data-chat-typing hidden role="status">Replying<span aria-hidden="true"> · · ·</span></div>
+      </div>
+      <div class="chat-bottom">
+        <div class="conversation-starters" aria-label="Conversation starters" data-chat-starters hidden>
+          <button type="button" data-starter="What’s your favorite thing about it?">A favorite thing <span aria-hidden="true">↗</span></button>
+          <button type="button" data-starter="For this demo, would you pick coffee or a walk?">Coffee or a walk? <span aria-hidden="true">↗</span></button>
+        </div>
+        <form method="post" action="{% url 'demo-chat' connection.public_id %}" class="chat-composer" data-chat-form data-partner-name="{{ partner_name }}">
+          {% csrf_token %}<input type="hidden" name="client_id" value="{{ client_id }}">
+          <label class="sr-only" for="chat-message">Your message</label>
+          <textarea id="chat-message" name="body" rows="2" maxlength="1000" required placeholder="A little hello goes a long way…" aria-describedby="chat-privacy">{{ draft }}</textarea>
+          <button type="submit" aria-label="Send message"><span aria-hidden="true">↑</span></button>
+        </form>
+        <p class="chat-error" data-chat-error role="alert" {% if not form.errors %}hidden{% endif %}>Write a message of 1–1,000 characters.</p>
+        <p class="chat-privacy" id="chat-privacy">Enter to send · Shift + Enter for a new line</p>
+      </div>
+    </section>
+  </div>
+  <script src="{% static 'smallworld/chat.js' %}" defer></script>
+{% endblock %}

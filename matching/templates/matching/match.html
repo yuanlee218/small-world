@@ -1,5 +1,11 @@
 {% extends "base.html" %}
+{% load static %}
+{% block title %}Your connection · Small World{% endblock %}
 {% block content %}
-  <a href="{% url 'dashboard' %}">Back to dashboard</a>
-  {% include "components/match_card.html" %}
+  <a class="back" href="{% url 'weekly-drop' %}">← Weekly drop</a>
+  <div class="narrow" data-live-match data-state="{{ match.state }}">
+    {% include "components/match_card.html" %}
+    {% if not match.demo_mode %}{% if match.state == 'intent_waiting' or match.state == 'meeting_waiting' %}<p class="help" role="status">This page updates when your classmate responds. <a href="">Check now</a></p>{% endif %}{% endif %}
+  </div>
+  <script src="{% static 'smallworld/match.js' %}" defer></script>
 {% endblock %}
