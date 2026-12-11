@@ -122,6 +122,7 @@ Set these in the host's environment settings:
 | `OPENROUTER_MODEL` | Optional, defaults to `openai/gpt-4o-mini`. Must support structured output. |
 | `ORGANIZER_PASSWORD` | Creates the staff account `organizer`, which can run matching. |
 | `DEMO_PASSWORD` | Optional. Shared password that lets the eight named demo accounts sign in. |
+| `SMALL_WORLD_DEMO_INTERACTIONS` | Set to `1` only on a demo deployment to enable fictional partners’ automatic acceptance, confirmation and chat. Defaults off outside DEBUG. |
 | `SEED_DEMO_DATA` | Optional. Set to `0` to skip the fictional students. |
 | `TEAM_MEMBERS` | Optional space-separated override. Defaults to the four team members’ full names. |
 
@@ -133,7 +134,7 @@ After deploying, sign in, sign out, and use a private window for the A/B page. R
 
 See [The Index adaptation and backend handoff](docs/mgt656/design/the-index.md) for visual-reference estimates, local setup and match-card integration. With `DJANGO_DEBUG=1`, authenticated developers can inspect all eight match states at `/dev/ui/`. Real profile and opt-in actions remain at `/dashboard` and `/weekly-drop/`.
 
-The multi-question frontend and school-based profile handoff are documented in [Questionnaire v2](docs/mgt656/contracts/questionnaire-v2/README.md). With DEBUG enabled, `/dev/questionnaire/` is a validation-only preview; real storage must be supplied by the backend adapter before enabling `/questionnaire/`.
+The multi-question frontend and school-based profile handoff are documented in [Questionnaire v2](docs/mgt656/contracts/questionnaire-v2/README.md). With DEBUG enabled, `/dev/questionnaire/` is a validation-only preview; the default backend adapter stores real answers at `/questionnaire/`.
 
 ## Public registration
 
@@ -141,7 +142,7 @@ The multi-question frontend and school-based profile handoff are documented in [
 
 No database migration or extra deployment secret is required. This is immediate registration: email ownership verification and password-reset email delivery are not added. This change does not broaden the Yale school list or known-classmate-email questionnaire rules. No public signup can set staff or superuser status. The unique username constraint also handles simultaneous same-email signups; duplicate existing account emails are rejected by form validation.
 
-Local validation: full Django suite 93 tests (92 passed; one PostgreSQL-only test skipped with SQLite), plus browser signup using a fictional non-school email, automatic questionnaire redirect, logout, email login, and 390px mobile layout. Merge the registration PR and deploy staging before claiming the public URL supports signup.
+Registration PR baseline validation: full Django suite 93 tests (92 passed; one PostgreSQL-only test skipped with SQLite), plus browser signup using a fictional non-school email, automatic questionnaire redirect, logout, email login, and 390px mobile layout. Merge the registration PR and deploy staging before claiming the public URL supports signup.
 
 ### Immediate matching in the UI
 
@@ -159,7 +160,8 @@ seeded demo as a real AI request. New free-text answers need a server-side
 `OPENROUTER_API_KEY`; no key is sent to the browser.
 
 Both participants accept before account-email contact links become available.
-The app opens the user's email client; it does not send email or host a chat.
+For real classmates, the app opens the user's email client; it does not send email.
+The in-app conversation below is available only for trusted fictional demo partners.
 Both participants confirm the actual meeting before the shared interest is
 revealed. Active match pages update when the other participant responds.
 
@@ -183,3 +185,5 @@ Server checks enforce match membership, published/revealed state, demo eligibili
 current public-interest availability, CSRF and message length. Client tokens
 prevent duplicate message persistence when retrying. Forms also work without
 JavaScript. The earlier manual simulation buttons have been removed.
+
+Current end-to-end release checks: [December 11 validation](docs/mgt656/design/playful-release-check.md).
