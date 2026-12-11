@@ -247,6 +247,19 @@ promotion gate are not yet implemented. Deployments remain manually managed
 through each Render service. `start.sh` runs collection, migrations, and seed
 before Gunicorn starts.
 
+**Delivery items:** `/health/` is a public, uncached database readiness check.
+It returns HTTP 200 with `{"status":"ok","database":"ok"}` when PostgreSQL or
+SQLite answers `SELECT 1`, and HTTP 503 with a generic error payload when the
+database is unavailable. Request and failure behavior is covered by
+`smallworld/tests.py`. The implementation is in `smallworld/views.py` and is
+registered in `smallworld/urls.py`.
+
+Docker Compose is also provided at `compose.yaml` with a PostgreSQL 16 service
+and the Django/Gunicorn app. `docker compose up --build` starts the database,
+waits for it to become ready, applies migrations and seed data, and exposes the
+app on port 8000. The Compose setup and both health checks are documented in
+`README.md`.
+
 **Mocked:** every model call. Tests pass a fake `complete` function or patch
 `matching.llm.complete_json` / `requests.post`, and force the API key empty or
 fake, so no test can reach OpenRouter.

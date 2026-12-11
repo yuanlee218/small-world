@@ -28,6 +28,8 @@ preserved on `main`.
 - **CI/process documentation:** Updated `docs/mgt656/technical.md` with the
   confirmed CI behavior, the absence of branch protection, and the lack of a
   separate lint or staging-to-production promotion workflow.
+- **Health and local delivery tooling:** Added a public `/health/` database
+  readiness endpoint and a Docker Compose PostgreSQL/Django development setup.
 
 ## Verification
 

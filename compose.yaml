@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: smallworld
+      POSTGRES_USER: smallworld
+      POSTGRES_PASSWORD: smallworld
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smallworld -d smallworld"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build: .
+    ports:
+      - "${PORT:-8000}:8000"
+    environment:
+      DJANGO_DEBUG: "1"
+      DATABASE_URL: postgres://smallworld:smallworld@db:5432/smallworld
+      SECRET_KEY: local-compose-development-only
+      TEAM_NICKNAME: muddy-sea
+      TEAM_MEMBERS: "demo-one demo-two demo-three"
+      GRADER_PASSWORD: local-only-demo
+      ORGANIZER_PASSWORD: local-organizer-demo
+      DEMO_PASSWORD: local-member-demo
+      PORT: "8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/', timeout=3)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:
