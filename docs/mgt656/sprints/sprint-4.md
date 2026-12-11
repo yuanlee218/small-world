@@ -111,3 +111,26 @@ and kept those values out of code and secret configuration.
   production use separate deployed environments and databases.
 - **No secrets in this report:** Passwords and API keys are not included here;
   grader access is provided through the course submission form.
+
+## A/B test reset and demo acceptance
+
+- **Production A/B data reset:** Before the bot run, the production Neon
+  `experiment_visit` table contained 702 visits dated December 2–11, 2026.
+  These were manual tests and team-generated test traffic; no new visits were
+  arriving. All rows were deleted in one transaction. No other tables were
+  changed, and staging data was left untouched.
+- **Reset verification:** The table count was zero after deletion. The
+  production `/a7d994a/stats` endpoint returned zero impressions and clicks
+  for both variants, handled the zero-visit case without error, and returned
+  a valid `preferred` value. The cleanup was run directly in Neon because
+  Render's free tier does not provide a shell for a Django management command.
+- **Post-reset handling:** No further visits were sent to the production A/B
+  page and production was not redeployed, leaving the table empty for the
+  bot's run.
+- **Demo journey:** PR #32, [Build playful onboarding and a complete
+  immediate-match demo journey](https://github.com/yuanlee218/small-world/pull/32),
+  was merged to `main` on December 11, 2026. The complete flow was tested:
+  registration, interest selection, matching, acceptance, meeting
+  confirmation, and chat. Real AI-generated labels and chat replies worked,
+  and data persisted after refresh. Desktop and mobile layouts and contrast
+  were also checked. GitHub Actions CI passed.
