@@ -84,6 +84,22 @@ and kept those values out of code and secret configuration.
   worked for this test. The remaining OpenRouter balance was not checked
   separately.
 
+## Production interest tagging and AI chat acceptance
+
+- **Configuration and deployment.** The production service was missing
+  `OPENROUTER_API_KEY`. After adding the key, setting the model to
+  `openai/gpt-4o-mini`, and enabling tagging on save and demo interactions,
+  Render redeployed `main` at `7d1a709` (PR #32) using the existing production
+  database. Startup checked migrations and reported `No migrations to apply`.
+  [Render deployment](https://dashboard.render.com/web/srv-dbuu938n74is739erkqg/deploys/dep-dce5g8i9lscs73ejjb10)
+- **Fresh-account walkthrough.** A new account registered, saved its interests,
+  and matched on the first attempt without `tags_pending`. Clara, a fictional
+  classmate, automatically accepted and confirmed the simulated meeting.
+  The app revealed `sourdough baking` and opened the chat.
+- **AI reply and persistence.** A question about when to use a sourdough starter
+  received a contextual OpenRouter reply. The conversation was still present
+  after a page refresh.
+
 ## Public environment verification
 
 - **Staging:** The public homepage, login, migrations/seed, public A/B page,
