@@ -10,7 +10,7 @@ import random
 import re
 import time
 from collections import Counter
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from io import StringIO
 from unittest.mock import patch
 
@@ -654,9 +654,13 @@ class RunDropTests(PipelineMixin, TestCase):
         self.assertFalse(match.shared_interest_available())
 
     def test_dashboard_shows_hint_but_never_the_interest(self):
-        run_drop(DROP)
-        self.client.force_login(self.alex)
-        response = self.client.get(reverse("dashboard"))
+        # A match leaves the dashboard once the next drop starts, so the page is opened the day
+        # after DROP on a fixed clock. On the real clock this test passes or fails by the calendar.
+        next_day = datetime(DROP.year, DROP.month, DROP.day, 17, tzinfo=timezone.utc) + timedelta(days=1)
+        with patch("django.utils.timezone.now", return_value=next_day):
+            run_drop(DROP)
+            self.client.force_login(self.alex)
+            response = self.client.get(reverse("dashboard"))
         self.assertContains(response, "Sam")
         self.assertContains(response, Match.objects.get().hint.split(".")[0])
         self.assertNotContains(response, "film camera repair")

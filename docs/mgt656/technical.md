@@ -235,13 +235,17 @@ coordinate with the team so nobody adds new test traffic after cleanup.
 | Seed | Running `seed` twice creates nothing new; demo catalog has long-tail interests and varied answer wording; the named demo accounts are matched | `DemoCatalogTests`, `SeedAndExportTests` |
 | Staging smoke test | Migrations and seed, grader login, public A/B page, questionnaire persistence, real tagging and pairing | Team-reported live checks; PostgreSQL concurrent-run behavior remains unverified |
 
-**CI:** `.github/workflows/ci.yml` runs `python manage.py test` on pull requests
-and pushes to `main`, using Python 3.12 and the local-development environment
-variables. Tests clear the OpenRouter API key, mock model calls, and do not
-need a real key. The repository has no `runtime.txt`, Render configuration, or
-other Python version pin, so matching the CI version to Render is not verified.
-The workflow reports check results; whether branch protection requires a
-passing check has not been verified.
+**CI and deployment workflow:** `.github/workflows/ci.yml` runs
+`python manage.py test` on pull requests and pushes to `main`, using Python
+3.12 and the local-development environment variables. Tests clear the
+OpenRouter API key, mock model calls, and do not need a real key. Recent runs
+are green. The GitHub repository does not currently have branch protection
+enabled on `main`, so GitHub does not yet block merging a pull request when CI
+fails or require a review. The workflow has no lint job and no separate
+deployment promotion job; linting and a deliberate staging-to-production
+promotion gate are not yet implemented. Deployments remain manually managed
+through each Render service. `start.sh` runs collection, migrations, and seed
+before Gunicorn starts.
 
 **Mocked:** every model call. Tests pass a fake `complete` function or patch
 `matching.llm.complete_json` / `requests.post`, and force the API key empty or
