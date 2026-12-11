@@ -57,6 +57,49 @@ and kept those values out of code and secret configuration.
   mutual-confirmation test. One participant chose to skip; both participants
   saw that the match had ended. The behavior was confirmed on staging.
 
+### Interest tagging and demo chat acceptance
+
+- **Root cause and fix.** The staging service lacked `OPENROUTER_API_KEY`.
+  Questionnaire answers saved, but tagging skipped the OpenRouter call and
+  matching reported that tags were not ready. The team configured the key on
+  staging and explicitly set `OPENROUTER_MODEL=openai/gpt-4o-mini`,
+  `SMALL_WORLD_TAG_ON_SAVE=1`, and `SMALL_WORLD_DEMO_INTERACTIONS=1`.
+- **Deployment.** Render redeployed staging at `7d1a709` (PR #32).
+  Startup reported no pending migrations. The fix used staging configuration.
+  [Render deployment](https://dashboard.render.com/web/srv-dbqbftmtlv9c73e9pp00/deploys/dep-dce57f4ipgvc73932850)
+- **Fresh-account walkthrough.** A new staging account saved a public sourdough
+  answer and a private origami answer, selected School of Management and 2027,
+  and entered Weekly drop. The normal matching flow selected Clara from the
+  existing fictional pool. After the tester accepted, Clara automatically
+  accepted. Confirming a simulated meeting triggered Clara's confirmation,
+  revealed `sourdough baking`, and opened the chat. The test message about
+  feeding a refrigerated starter received a contextual OpenRouter reply.
+- **Persistence and privacy.** After refresh, both answers, the private
+  checkbox, and the chat transcript were still present. The private origami
+  answer did not appear in the hint, reveal, or chat. Code review confirmed
+  that chat context uses the revealed public interest and recent messages, and
+  that automatic acceptance and confirmation require the partner to belong
+  to the `small-world-fictional-demo` group.
+- **Remaining check.** The live requests verified that the key and model
+  worked for this test. The remaining OpenRouter balance was not checked
+  separately.
+
+## Production interest tagging and AI chat acceptance
+
+- **Configuration and deployment.** The production service was missing
+  `OPENROUTER_API_KEY`. After adding the key, setting the model to
+  `openai/gpt-4o-mini`, and enabling tagging on save and demo interactions,
+  Render redeployed `main` at `7d1a709` (PR #32) using the existing production
+  database. Startup checked migrations and reported `No migrations to apply`.
+  [Render deployment](https://dashboard.render.com/web/srv-dbuu938n74is739erkqg/deploys/dep-dce5g8i9lscs73ejjb10)
+- **Fresh-account walkthrough.** A new account registered, saved its interests,
+  and matched on the first attempt without `tags_pending`. Clara, a fictional
+  classmate, automatically accepted and confirmed the simulated meeting.
+  The app revealed `sourdough baking` and opened the chat.
+- **AI reply and persistence.** A question about when to use a sourdough starter
+  received a contextual OpenRouter reply. The conversation was still present
+  after a page refresh.
+
 ## Public environment verification
 
 - **Staging:** The public homepage, login, migrations/seed, public A/B page,
