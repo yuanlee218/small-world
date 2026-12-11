@@ -22,7 +22,7 @@ class FrontendJourneyTests(TestCase):
         response = self.client.get(reverse("weekly-drop"))
         date = response.context["cutoff"].date().isoformat()
         self.client.post(reverse("weekly-drop"), {"action": "join", "drop_date": date})
-        self.assertContains(self.client.get(reverse("dashboard")), "Manage registration")
+        self.assertContains(self.client.get(reverse("dashboard")), "Find or view your match")
         self.client.post(reverse("weekly-drop"), {"action": "withdraw", "drop_date": date})
         self.assertContains(self.client.get(reverse("dashboard")), "Join this week’s drop")
 

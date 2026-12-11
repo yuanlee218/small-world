@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}
   Weekly drop · Small World
 {% endblock %}
@@ -11,18 +12,21 @@
     <div class="page-heading">
       <div>
         <p class="eyebrow">Step 2 · Make a connection</p>
-        <h1>Weekly drop</h1>
+        <h1>A fresh hello,<br>once a week.</h1>
         <p class="lede">Meet a classmate who shares one of your interests.</p>
       </div>
     </div>
     {% if closed %}
-      <p class="notice" role="alert">That registration period has closed. Your registration was not changed. You can sign up for the drop below.</p>
+      <p class="notice" role="alert">That registration period has closed. Join the new drop below.</p>
     {% endif %}
-    <section class="card {% if joined %} card-selected {% endif %}">
+    {% if demo_pool %}<p class="notice">Demo pool · Includes fictional classmates.</p>{% endif %}
+    <section class="card weekly-invitation {% if joined %} card-selected {% endif %}">
       <div class="card-header">
-        <h2>Your registration</h2>
+        <h2>Your weekly connection</h2>
         <span class="badge {% if joined %} badge-blue {% endif %}">
-          {% if joined %}
+          {% if current_match %}
+            Connection ready
+          {% elif joined %}
             Signed up
           {% else %}
             Not signed up
@@ -34,44 +38,52 @@
         <div class="divider">
         </div>
         <h2>
-          {% if joined %}
+          {% if current_match %}
+            Your connection is ready.
+          {% elif joined %}
             You’re signed up for this drop.
           {% else %}
             You haven’t signed up yet.
           {% endif %}
         </h2>
         <p class="section-copy">
-          {% if joined %}
-            You can withdraw any time before registration closes.
+          {% if current_match %}
+            Open your connection and say hello.
+          {% elif joined %}
+            Find someone in this week’s pool.
           {% else %}
-            Join to take part in this week’s matching pool.
+            Join to find your connection now.
           {% endif %}
         </p>
-        <form method="post" action="{% url 'weekly-drop' %}">
-          {% csrf_token %}
-          <input type="hidden" name="drop_date" value="{{ cutoff|date:'Y-m-d' }}">
-          {% if joined %}
-            <button class="secondary" type="submit" name="action" value="withdraw">Withdraw from this drop</button>
-          {% else %}
-            <button type="submit" name="action" value="join">Join this drop</button>
-          {% endif %}
-        </form>
+        {% if current_match %}<p><a class="button" href="{% url 'match-interact' current_match.public_id %}">Open your connection →</a></p>{% else %}
+          <form method="post" action="{% url 'weekly-drop' %}" data-find-match>
+            {% csrf_token %}
+            <input type="hidden" name="drop_date" value="{{ cutoff|date:'Y-m-d' }}">
+            {% if joined %}
+              <button type="submit" name="action" value="join">Find my match now</button>
+              <button class="text-button" type="submit" name="action" value="withdraw">Withdraw from this drop</button>
+            {% else %}
+              <button type="submit" name="action" value="join">Join this drop &amp; find my match</button>
+            {% endif %}
+          </form>
+          <div class="matching-progress" data-matching-progress role="status" tabindex="-1" hidden><span aria-hidden="true">↔</span><strong>Looking for your little overlap…</strong><p>Checking shared interests and available classmates.</p></div>
+        {% endif %}
       </div>
       <div class="card-footer">
-        <p class="small">Joining puts you in the pool; it doesn’t guarantee a match.</p>
+        <p class="small">No match yet? Try again as classmates join.</p>
       </div>
     </section>
-    <section class="card" style="margin-top:20px">
+    <section class="card open-section">
       <div class="card-body">
         <h3>What happens next?</h3>
         <ol class="list">
-          <li>Share an interest on your dashboard. Only public answers are used.</li>
-          <li>When a match is available, see your classmate and a conversation hint.</li>
-          <li>Choose to meet. After meeting, you both confirm to reveal the shared interest.</li>
+          <li>Find a classmate. Get a conversation hint.</li>
+          <li>Both accept. Email to make a plan.</li>
+          <li>Meet. Both confirm. Reveal your shared interest.</li>
         </ol>
       </div>
     </section>
-    <section class="card" style="margin-top:20px">
+    <section class="card open-section">
       <div class="card-header">
         <h2>Your match history</h2>
         <span class="badge">{{ match_history|length }}</span>
@@ -87,9 +99,10 @@
             {% endfor %}
           </ul>
         {% else %}
-          <p class="section-copy">Your published matches will appear here.</p>
+          <p class="section-copy">Your connections will appear here.</p>
         {% endif %}
       </div>
     </section>
   </div>
+  <script src="{% static 'smallworld/drop.js' %}" defer></script>
 {% endblock %}

@@ -11,6 +11,7 @@ from .ui import ui_preview
 from accounts.questionnaire_views import questionnaire
 from matching import views as matching_views
 from matching.interaction_views import match_interact
+from matching.chat import demo_chat
 from .views import health
 
 urlpatterns = [
@@ -24,6 +25,7 @@ urlpatterns = [
     path("dev/ui/", ui_preview, name="ui-preview"),
     path("questionnaire/", questionnaire, name="questionnaire"),
     path("dev/questionnaire/", questionnaire, {"preview": True}, name="questionnaire-preview"),
+    path("matches/<slug:public_id>/chat/", demo_chat, name="demo-chat"),
     path("matches/<slug:public_id>/", match_interact, name="match-interact"),
     path("staff/drops/", matching_views.drops, name="staff-drops"),
     path("staff/drops/<str:drop_date>/", matching_views.drop_detail, name="staff-drop-detail"),

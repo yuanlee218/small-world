@@ -127,7 +127,7 @@ class WeeklyDropTests(TestCase):
         self.assertContains(
             response, reverse("match-interact", args=[oldest.public_id])
         )
-        self.assertNotContains(
+        self.assertContains(
             response, reverse("match-interact", args=[current.public_id])
         )
         self.assertNotContains(response, "unrelated-partner")

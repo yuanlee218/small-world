@@ -5,13 +5,18 @@
   </div>
   <div class="card-body">
     {% if match.partner_name %}
-      {% include "components/member_pass.html" with pass_name=match.partner_name pass_number="01" pass_status=match.badge %}
+      {% include "components/member_pass.html" with pass_name=match.partner_name pass_number="01" pass_status=match.badge pass_demo=match.demo_partner %}
     {% endif %}
     <p class="match-status">{{ match.description }}</p>
+
+
+    {% if match.state == 'matched' and not match.demo_mode %}<p class="help">Both accept → share account emails to arrange a meeting.</p>{% endif %}
+    {% if match.contact_url and not match.demo_partner %}<div class="contact-invitation"><h3>{% if match.state == 'mutual' %}Turn this hello into a plan.{% else %}Keep the connection going.{% endif %}</h3>{% if match.state == 'mutual' %}<p>Pick a time. Coffee or a walk?</p>{% endif %}<a class="button" href="{{ match.contact_url }}">Email {{ match.partner_name }} →</a></div>{% endif %}
     {% if match.hint and match.state != 'revealed' %}
       <div class="hint">
         <h3>Your conversation hint</h3>
         <p>{{ match.hint }}</p>
+        {% if match.suggested_activity %}<p class="help">Try this: {{ match.suggested_activity }}</p>{% endif %}
       </div>
     {% endif %}
 
@@ -23,9 +28,12 @@
     {% endif %}
 
     {% if match.state == 'matched' or match.state == 'intent_waiting' or match.state == 'mutual' or match.state == 'meeting_waiting' %}
-      <p class="help" style="margin-top:18px">Your exact shared interest stays private until you both confirm that you’ve met.</p>
+      <p class="help" style="margin-top:18px">Both confirm meeting to reveal your shared interest.</p>
     {% endif %}
   </div>
+  {% if match.state == 'waiting' or match.state == 'no_match' %}<div class="card-footer"><a class="button" href="{% url 'weekly-drop' %}">Find my match now →</a></div>{% endif %}
+  {% if match.chat_url %}<div class="card-footer"><a class="button" href="{{ match.chat_url }}">Open your conversation →</a></div>{% endif %}
+  {% if match.auto_action %}<form method="post" action="{{ match.action_url }}" data-auto-demo>{% csrf_token %}<input type="hidden" name="action" value="{{ match.auto_action }}"><button type="submit">Continue →</button></form>{% endif %}
   {% if match.actions %}
     <div class="card-footer actions">
       {% for action in match.actions %}

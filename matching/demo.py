@@ -9,6 +9,8 @@ import random
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import make_password
+from django.contrib.auth.models import Group
+from .demo_interactions import DEMO_GROUP
 from django.core.management.base import CommandError
 from django.db import transaction
 from django.db.models import Q
@@ -119,6 +121,8 @@ def _create_community(tags, prompts):
         for p in people
     )
     users = {u.username: u for u in User.objects.filter(username__startswith=PREFIX)}
+    group, _ = Group.objects.get_or_create(name=DEMO_GROUP)
+    group.user_set.add(*users.values())
     StudentProfile.objects.bulk_create(
         StudentProfile(user=users[p["username"]], school=p["school"], class_year=p["class_year"],
                        privacy_policy_version=V2_POLICY, privacy_accepted_at=timezone.now())
@@ -199,6 +203,10 @@ def _create_named_accounts(tags, prompts, password, drop_date):
         elif created and not password:
             user.set_unusable_password()
             user.save(update_fields=["password"])
+        # Only new seed-created identities receive simulator privileges.
+        if created:
+            group, _ = Group.objects.get_or_create(name=DEMO_GROUP)
+            user.groups.add(group)
         WeeklyOptIn.objects.get_or_create(drop_date=drop_date, student=user)
         if not created:
             continue  # never overwrite what someone did with a demo account
@@ -208,6 +216,23 @@ def _create_named_accounts(tags, prompts, password, drop_date):
         )
         _store_answers(user, answers, tags, prompts)
         KnownClassmate.objects.bulk_create(KnownClassmate(user=user, email=email) for email in known)
+
+
+def mark_seeded_demo_users():
+    """Upgrade original seed identities; never trust a user-chosen prefix alone."""
+    User = get_user_model()
+    candidates = User.objects.filter(
+        Q(username__startswith=PREFIX) | Q(username__in=[row[0] for row in NAMED_ACCOUNTS])
+    ).prefetch_related("profile_answers__tagging")
+    trusted = []
+    for user in candidates:
+        answers = list(user.profile_answers.all())
+        if answers and all(hasattr(a, "tagging") and a.tagging.source == "seed"
+                           and a.tagging.is_current() for a in answers):
+            trusted.append(user)
+    group, _ = Group.objects.get_or_create(name=DEMO_GROUP)
+    group.user_set.add(*trusted)
+    return len(trusted)
 
 
 def seed_demo(password=""):
@@ -222,6 +247,7 @@ def seed_demo(password=""):
         _create_community(tags, prompts)
     _create_named_accounts(tags, prompts, password, drop_date)
     resolve_known_classmates()
+    mark_seeded_demo_users()
 
     # Keep a pool for the upcoming drop: the same 75% of fictional students
     # for a given week, a different 75% the next week.

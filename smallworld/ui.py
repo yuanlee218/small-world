@@ -12,16 +12,16 @@ from django.views.decorators.http import require_GET
 
 
 MATCH_STATES = {
-    "waiting": ("In the pool", "Waiting for your match", "You’re signed up. Check back for your connection."),
+    "waiting": ("In the pool", "Waiting for your match", "You’re signed up. Look for a connection in the current pool."),
     "matched": ("New match", "Meet your classmate", "A little hint to get the conversation started."),
-    "intent_waiting": ("Waiting for a reply", "You’re up for meeting", "Your classmate hasn’t accepted yet. There’s nothing else you need to do right now."),
-    "mutual": ("Both interested", "You’re both up for meeting", "Arrange a time together. Confirm below only after you’ve actually met."),
-    "meeting_waiting": ("One confirmation left", "You’ve confirmed your meeting", "Your shared interest will appear after your classmate confirms too."),
-    "revealed": ("Connection discovered", "Here’s your common ground", "You both confirmed that you met. The mystery is yours to keep exploring."),
+    "intent_waiting": ("Waiting for a reply", "You’re up for meeting", "Waiting for your classmate to accept."),
+    "mutual": ("Both interested", "You’re both up for meeting", "Make a plan. Confirm only after meeting."),
+    "meeting_waiting": ("One confirmation left", "You’ve confirmed your meeting", "Your classmate’s confirmation unlocks the reveal."),
+    "revealed": ("Connection discovered", "Here’s your common ground", "You met. Here’s what brought you together."),
     "expired": ("Expired", "This match has ended", "The next drop has started. You can join another drop."),
     "skipped": ("Skipped", "This match is closed", "No problem. You can choose to join a future drop."),
     "interest_unavailable": ("Unavailable", "Shared interest unavailable", "The answers behind this match are no longer available to share."),
-    "no_match": ("No match this time", "No connection for this drop", "Not every drop finds a match. You can try again in a future drop."),
+    "no_match": ("No match this time", "No connection for this drop", "Try again as more classmates join."),
 }
 
 

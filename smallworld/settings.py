@@ -119,3 +119,6 @@ SMALL_WORLD_TAG_ON_SAVE = os.getenv("SMALL_WORLD_TAG_ON_SAVE", "1") == "1"
 # Off: a pair must share one specific tag. On: a shared broad theme also counts,
 # at a reduced score. Kept off until the team agrees what "broad" means.
 SMALL_WORLD_THEME_MATCHING = os.getenv("SMALL_WORLD_THEME_MATCHING", "0") == "1"
+
+# Explicit simulator for trusted fictional partners; opt in on a demo deployment.
+SMALL_WORLD_DEMO_INTERACTIONS = os.getenv("SMALL_WORLD_DEMO_INTERACTIONS", "1" if DEBUG else "0") == "1"

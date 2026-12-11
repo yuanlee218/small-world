@@ -70,6 +70,6 @@ class PublicSignupTests(TestCase):
         self.client.post(reverse("signup"), self.data())
         response = self.client.post(reverse("questionnaire"), {"school":"management", "class_year":"2027",
             "answer_niche_topic":"Film cameras", "answer_collect":"Jazz records"})
-        self.assertRedirects(response, reverse("questionnaire"))
+        self.assertRedirects(response, reverse("weekly-drop"))
         self.assertContains(self.client.get(reverse("questionnaire")), "Film cameras")
         self.assertContains(self.client.get(reverse("dashboard")), "2 answered")
