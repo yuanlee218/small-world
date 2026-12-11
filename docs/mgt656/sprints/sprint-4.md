@@ -2,6 +2,12 @@
 
 Status snapshot: December 11, 2026.
 
+## Sprint goal
+
+Complete the Sprint 4 delivery report, stabilize the date-sensitive dashboard
+test, finalize course documentation, and verify that the completed work is
+preserved on `main`.
+
 ## Delivery
 
 - **Published match history:** [PR #29](https://github.com/yuanlee218/small-world/pull/29)
@@ -14,12 +20,34 @@ Status snapshot: December 11, 2026.
 - Regression tests cover history ordering and filtering out unpublished,
   unrelated, and current-drop matches.
 - **Merged to `main`:** PR #29, merge commit `043c9b1`.
+- **Fixed-date dashboard regression:** Pinning the test clock removes a
+  calendar-dependent match-expiration failure. The fixed test is in
+  `matching/tests.py`, and the complete Django suite passes.
+- **Course documentation:** Added `docs/mgt656/retrospective.md` and corrected
+  the four member nicknames in `docs/mgt656/team.yaml`.
+- **CI/process documentation:** Updated `docs/mgt656/technical.md` with the
+  confirmed CI behavior, the absence of branch protection, and the lack of a
+  separate lint or staging-to-production promotion workflow.
 
 ## Verification
 
 - Full Django suite: 127 tests passed, with one PostgreSQL-specific test skipped.
 - Migration check: no changes detected.
 - GitHub Actions CI passed.
+
+## Working with agents
+
+The agent found the remaining dashboard failure was caused by the real clock
+moving the fixed December 2 drop beyond its next-drop cutoff. It changed the
+test to run the dashboard under a pinned clock, which isolated the intended
+match behavior from the calendar. We also asked the team for course nicknames
+and kept those values out of code and secret configuration.
+
+## Backlog changes
+
+- Added no new product scope in this sprint.
+- Retained CI branch protection, linting, and a deliberate deployment promotion
+  workflow as process follow-up items.
 
 ## Staging acceptance
 
