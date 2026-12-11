@@ -1,94 +1,46 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}Your interests · Small World{% endblock %}
+{% block interests_current %}aria-current="page"{% endblock %}
 {% block content %}
-  <a class="back" href="{% url 'dashboard' %}">← Back to dashboard</a>
-  <div class="page-heading">
-    <div>
-      <p class="eyebrow">Your interests · Your next connection</p>
-      <h1>A little about you.<br>
-        <em>Something in common.</em>
-      </h1>
-      <p class="lede">Choose any two or more questions. Specific names, places and activities help us find a better connection. Each answer can be up to 200 characters.</p>
-    </div>
-  </div>
-  {% if preview %}<div class="notice">Development preview · This form validates your input but does not save it or change your current profile. The new privacy policy below applies when the updated backend is enabled.</div>{% endif %}
+  <div class="questionnaire-heading"><div><p class="eyebrow">Your interests · The little things that make you, you</p><h1>What’s your<br><span class="underlined">little thing?</span></h1></div><p>That niche obsession. That weekend ritual.<br>Pick any two prompts and start anywhere.<br><span class="help">Up to 200 characters each. Change them anytime.</span></p></div>
+  {% if preview %}<div class="notice">Development preview · This form validates your input but does not save it or change your current profile.</div>{% endif %}
   {% if validated %}<div class="notice success" role="status">Preview checked successfully. Nothing was saved.</div>{% endif %}
   <form method="post" id="questionnaire-form" data-questionnaire>
     {% csrf_token %}
-    {% if questionnaire_form.errors %}<div class="notice" role="alert" tabindex="-1">
-      <strong>Please check your questionnaire.</strong>{{ questionnaire_form.non_field_errors }}<ul>{% for field in questionnaire_form %}{% if field.errors %}<li>
-        <a href="#{{ field.id_for_label }}">{{ field.label }}: {{ field.errors|striptags }}</a>
-      </li>{% endif %}{% endfor %}</ul>
-    </div>{% endif %}
-    <div class="questionnaire-grid">
-      <div>
-        <section class="card">
-          <div class="card-header">
-            <h2>Your class</h2>
-            <span class="badge">01</span>
-          </div>
-          <div class="card-body form-columns">
-            <div class="field">
-              <label for="{{ questionnaire_form.school.id_for_label }}">{{ questionnaire_form.school.label }}</label>{{ questionnaire_form.school }}{{ questionnaire_form.school.errors }}</div>
-            <div class="field">
-              <label for="{{ questionnaire_form.class_year.id_for_label }}">{{ questionnaire_form.class_year.label }}</label>{{ questionnaire_form.class_year }}{{ questionnaire_form.class_year.errors }}</div>
-          </div>
-        </section>
-        <section class="card">
-          <div class="card-header">
-            <h2>Your interests</h2>
-            <span class="badge" data-answer-progress aria-live="polite">Choose at least 2</span>
-          </div>
-          <div class="card-body">
-            <p class="section-copy">Answer the questions that feel like you. You can leave the others blank.</p>
-            {% for row in rows %}<fieldset class="question-row">
-              <legend>
-                <span class="question-number">{{ row.number }}</span>{{ row.answer.label }}</legend>
-              <label class="sr-only" for="{{ row.answer.id_for_label }}">{{ row.answer.label }}</label>{{ row.answer }}<div class="field-meta">
-                <p class="help" id="{{ row.answer.id_for_label }}_help">Be specific. A name or an activity is a great start.</p>
-                <span class="help" data-count-for="{{ row.answer.id_for_label }}">{{ row.answer.value|default:''|length }} / 200</span>
-              </div>
-              <div id="{{ row.answer.id_for_label }}_errors">{{ row.answer.errors }}</div>
-              <div class="privacy-row">{{ row.private }}<div>
-                <label for="{{ row.private.id_for_label }}">{{ row.private.label }}</label>
-                <p id="{{ row.private.id_for_label }}_help">Helps us find your match, but is never shown to classmates or used for conversation hints or reveals.</p>
-              </div>
-              </div>
-            </fieldset>{% endfor %}
-          </div>
-        </section>
-        <section class="card">
-          <div class="card-header">
-            <h2>People you already know</h2>
-            <span class="badge">Optional</span>
-          </div>
-          <div class="card-body">
-            <div class="field">
-              <label for="{{ questionnaire_form.known_classmates.id_for_label }}">{{ questionnaire_form.known_classmates.label }}</label>{{ questionnaire_form.known_classmates }}<p class="help">{{ questionnaire_form.known_classmates.help_text }}</p>{{ questionnaire_form.known_classmates.errors }}</div>
-          </div>
-        </section>
-        <div class="card-footer">
-          <button type="submit">{% if preview %}Check preview answers{% else %}Save questionnaire{% endif %}</button>
-          <span class="help">You can edit your answers anytime.</span>
+    {% if questionnaire_form.errors %}<div class="notice" role="alert" tabindex="-1" data-form-errors><strong>Please check your questionnaire.</strong>{{ questionnaire_form.non_field_errors }}<ul>{% for field in questionnaire_form %}{% if field.errors %}<li><a href="#{{ field.id_for_label }}">{{ field.label }}: {{ field.errors|striptags }}</a></li>{% endif %}{% endfor %}</ul></div>{% endif %}
+    <nav class="journey-nav" aria-label="Questionnaire steps" data-journey-nav hidden><button type="button" data-step-go="interests" aria-current="step"><span>01</span> Your little things</button><span class="journey-line" aria-hidden="true"></span><button type="button" data-step-go="campus"><span>02</span> Your campus</button></nav>
+    <section data-step="interests" aria-label="Your interest prompts">
+      <div class="prompt-workspace">
+        <div class="prompt-collection" data-prompt-collection hidden><div class="collection-heading"><h2>Pick a conversation starter.</h2><span class="small">Any order. No wrong answers.</span></div><div class="prompt-picker" role="group" aria-label="Choose a prompt">
+          {% for row in rows %}<button type="button" class="prompt-pick" data-prompt="{{ row.key }}" aria-controls="prompt-{{ row.key }}" aria-expanded="false"><span class="prompt-symbol" aria-hidden="true">{% cycle '✳' '↗' '✧' '◎' '✷' '↻' '⌁' '☼' %}</span><span class="prompt-pick-label">{% if row.key == 'niche_topic' %}My rabbit hole{% elif row.key == 'teach' %}I can teach you{% elif row.key == 'learn' %}My next side quest{% elif row.key == 'childhood' %}Little me loved{% elif row.key == 'collect' %}My collection{% elif row.key == 'replay' %}On repeat{% elif row.key == 'place' %}A place I miss{% elif row.key == 'weekend' %}My weekend ritual{% else %}{{ row.answer.label }}{% endif %}</span><span class="prompt-check" aria-hidden="true">+</span><span class="sr-only" data-answer-status>Not answered</span></button>{% endfor %}
+        </div><p class="help">Choose a card to open it. Your other answers stay right here.</p></div>
+        <div class="prompt-editors">
+          {% for row in rows %}<section class="question-row" id="prompt-{{ row.key }}" data-question="{{ row.key }}" aria-labelledby="title-{{ row.key }}">
+            <div class="prompt-topline"><span>Little thing {{ row.number }}</span><span class="editor-spark" aria-hidden="true">{% cycle '✳' '↗' '✧' '◎' '✷' '↻' '⌁' '☼' %}</span></div>
+            <h2 id="title-{{ row.key }}"><label for="{{ row.answer.id_for_label }}">{{ row.answer.label }}</label></h2>
+            {{ row.answer }}
+            <div class="field-meta"><p class="help" id="{{ row.answer.id_for_label }}_help">A name, a place, a tiny obsession.</p><span class="help" data-count-for="{{ row.answer.id_for_label }}">{{ row.answer.value|default:''|length }} / 200</span></div>
+            <div id="{{ row.answer.id_for_label }}_errors">{{ row.answer.errors }}</div>
+            <div class="privacy-row">{{ row.private }}<div><label for="{{ row.private.id_for_label }}">{{ row.private.label }}</label><p id="{{ row.private.id_for_label }}_help">Helps find your match. Never shown to classmates, in hints, or in reveals.</p></div></div>
+            <button type="button" class="text-button next-prompt" data-next-prompt hidden>Try another prompt <span aria-hidden="true">→</span></button>
+          </section>{% endfor %}
         </div>
       </div>
-      <aside class="questionnaire-note">
-        <p class="eyebrow">How your answers are used</p>
-        <h2>Specific interests.<br>
-          <em>Better introductions.</em>
-        </h2>
-        <ul class="list">
-          <li>Your answers may be processed by AI to find matching interests.</li>
-          <li>Private answers can improve your match score. Private means hidden from classmates, not excluded from matching.</li>
-          <li>Every pair must share at least one public interest. Only that public interest can be used for the hint and reveal.</li>
-          <li>If all your answers are private, we can’t find an eligible match for you.</li>
-          <li>School and graduation year can help us connect classmates who are less likely to know each other.</li>
-        </ul>
-        <p class="help">Saving your questionnaire does not sign you up for a drop. Join each week when you want to take part.</p>
-      </aside>
-    </div>
+      <div class="questionnaire-bottom"><div><span class="progress-petals" aria-hidden="true"><i></i><i></i></span><strong data-answer-progress aria-live="polite">Choose at least 2</strong><p class="help" data-unsaved-status>Answers are saved when you finish both steps.</p></div><button class="button" type="button" data-step-go="campus" hidden>Next: your campus <span aria-hidden="true">→</span></button></div>
+      <p class="notice" data-minimum-message hidden role="status" tabindex="-1">Add at least two answers before moving on. Pick whichever prompts feel like you.</p>
+      <details class="privacy-details"><summary>Your answers, your boundaries <span aria-hidden="true">+</span></summary><div><p>AI helps turn your answers into matching interests. Private answers can improve a match, but are never shown to classmates or used in conversation hints or reveals.</p><p>Every pair needs at least one shared public interest. Leave at least one answer public to be eligible. All-private answers can be saved, but cannot produce a match.</p></div></details>
+    </section>
+    <section data-step="campus" class="campus-step" aria-labelledby="campus-title">
+      <div class="campus-intro"><span class="campus-doodle" aria-hidden="true">↗</span><p class="eyebrow">Same campus. A new corner of it.</p><h2 id="campus-title" tabindex="-1">Where in the<br>world are you?</h2><p>We use your school and year to help connect classmates who are less likely to know each other.</p></div>
+      <div class="campus-fields">
+        <div class="field" data-school-field><label for="{{ questionnaire_form.school.id_for_label }}">{{ questionnaire_form.school.label }}</label>{{ questionnaire_form.school }}{{ questionnaire_form.school.errors }}</div>
+        <div class="field" data-year-field><label for="{{ questionnaire_form.class_year.id_for_label }}">{{ questionnaire_form.class_year.label }}</label>{{ questionnaire_form.class_year }}{{ questionnaire_form.class_year.errors }}</div>
+        <details class="known-classmates" {% if questionnaire_form.known_classmates.value or questionnaire_form.known_classmates.errors %}open{% endif %}><summary>Already know a few people here? <span>Optional +</span></summary><div class="field"><label for="{{ questionnaire_form.known_classmates.id_for_label }}">{{ questionnaire_form.known_classmates.label }}</label>{{ questionnaire_form.known_classmates }}<p class="help">{{ questionnaire_form.known_classmates.help_text }}</p>{{ questionnaire_form.known_classmates.errors }}</div></details>
+        <p class="help">Saving does not sign you up for a drop. You choose when to join.</p>
+        <div class="campus-actions"><button type="button" class="text-button" data-step-go="interests" hidden>← Back to interests</button><button type="submit">{% if preview %}Check preview answers{% else %}Save questionnaire{% endif %} <span aria-hidden="true">↗</span></button></div>
+      </div>
+    </section>
   </form>
-  <script src="{% static 'smallworld/questionnaire.js' %}" defer>
-  </script>
+  <script src="{% static 'smallworld/questionnaire.js' %}" defer></script>
 {% endblock %}

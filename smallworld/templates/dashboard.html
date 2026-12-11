@@ -6,13 +6,13 @@
   aria-current="page"
 {% endblock %}
 {% block content %}
-  <div class="page-heading">
+  <div class="page-heading dashboard-heading">
     <div>
-      <p class="eyebrow">Your weekly connection</p>
-      <h1>Your small world,<br><em>{{ user.first_name|default:user.username }}.</em></h1>
-      <p class="lede">A familiar face. An unexpected thing in common.</p>
+      <p class="eyebrow">A little room for someone new</p>
+      <h1>Hey, <em>{{ user.first_name|default:user.username }}.</em><br>Who’s in your orbit?</h1>
+      <p class="lede">A new face. An oddly specific thing in common.</p>
     </div>
-    <span class="badge">One connection at a time</span>
+    <div class="world-friends" aria-hidden="true"><span class="friend friend-lime"><i></i><i></i><b></b></span><span class="friend friend-lilac"><i></i><i></i><b></b></span></div>
   </div>
   <ol class="step-list" aria-label="Your next steps">
     <li class="{% if not has_answers %} active {% endif %}">
@@ -39,102 +39,55 @@
   </ol>
   <div class="grid">
     {% if questionnaire_enabled %}
-    <section class="card" id="interests"><div class="card-header"><h2>Your interests</h2><span class="badge">{{ saved_answer_count }} answered</span></div><div class="card-body"><p>Choose at least two questions about the specific things you enjoy. Set privacy for each answer and tell us which classmates you already know.</p></div><div class="card-footer"><a class="button" href="{% url 'questionnaire' %}">Edit your questionnaire</a></div></section>
+      <section class="card interest-dashboard" id="interests">
+        <div class="card-header"><p class="eyebrow">Your interests</p><span class="badge">{{ saved_answer_count }} answered</span></div>
+        <div class="card-body"><h2>The little things.<br>The very you things.</h2><p>{% if has_answers %}Your conversation starters are ready. Add a new obsession or revisit an old favorite.{% else %}Pick a couple of prompts. Tell us something we’d never guess from your LinkedIn.{% endif %}</p><div class="mini-stickers" aria-hidden="true"><span>✳ rabbit holes</span><span>↗ side quests</span><span>↻ on repeat</span></div></div>
+        <div class="card-footer"><a class="button" href="{% url 'questionnaire' %}">Edit your questionnaire <span aria-hidden="true">↗</span></a></div>
+      </section>
     {% else %}
-    <section class="card" id="interests">
-      <div class="card-header">
-        <h2>Your interests</h2>
-        <span class="badge {% if form.instance.answer %} badge-blue {% endif %}">
-          {% if form.instance.answer %}
-            Answer saved
-          {% else %}
-            Start here
-          {% endif %}
-        </span>
-      </div>
-      <form method="post" action="{% url 'dashboard' %}">
-        {% csrf_token %}
-        <div class="card-body">
-          <p class="section-copy">The more specific, the better. A small detail can spark a great conversation.</p>{{ form.non_field_errors }}<div class="field">
-            <label for="{{ form.answer.id_for_label }}">{{ form.instance.prompt }}</label>{{ form.answer }}<div class="field-meta">
-              <p class="help" id="answer-help">{{ form.answer.help_text }}</p>
-              <span class="help">500 max</span>
-            </div>
-            <div id="answer-errors">{{ form.answer.errors }}</div>
-          </div>
-          <div class="privacy-row">{{ form.is_private }}<div>
-            <label for="{{ form.is_private.id_for_label }}">{{ form.is_private.label }}</label>
-            <p>{{ form.is_private.help_text }}</p>{{ form.is_private.errors }}</div>
-          </div>
-        </div>
-        <div class="card-footer">
-          <button type="submit">Save answer</button>
-          <span class="small muted">You can change this anytime.</span>
-        </div>
-      </form>
-    </section>
-    {% endif %}
-    <aside class="stack">
-      <section class="card {% if joined %} card-selected {% endif %}">
+      <section class="card" id="interests">
         <div class="card-header">
-          <h2>This week’s drop</h2>
-          <span class="badge {% if joined %} badge-blue {% endif %}">
-            {% if joined %}
-              Signed up
+          <h2>Your interests</h2>
+          <span class="badge {% if form.instance.answer %} badge-blue {% endif %}">
+            {% if form.instance.answer %}
+              Answer saved
             {% else %}
-              Open
+              Start here
             {% endif %}
           </span>
         </div>
-        <div class="card-body">
-          {% include 'components/schedule.html' %}
-          <div class="divider">
-          </div>
-          <div class="info-row">
-            <span class="icon-disc" aria-hidden="true">
-              {% if joined %}
-                ✓
-              {% else %}
-                +
-              {% endif %}
-            </span>
-            <div>
-              <h3>
-                {% if joined %}
-                  You’re on the list.
-                {% else %}
-                  Make room for someone new.
-                {% endif %}
-              </h3>
-              <p>
-                {% if joined %}
-                  Your registration is saved. You can manage it before the deadline.
-                {% else %}
-                  Join this drop to take part in the matching pool.
-                {% endif %}
-              </p>
+        <form method="post" action="{% url 'dashboard' %}">
+          {% csrf_token %}
+          <div class="card-body">
+            <p class="section-copy">The more specific, the better. A small detail can spark a great conversation.</p>{{ form.non_field_errors }}<div class="field">
+              <label for="{{ form.answer.id_for_label }}">{{ form.instance.prompt }}</label>{{ form.answer }}<div class="field-meta">
+                <p class="help" id="answer-help">{{ form.answer.help_text }}</p>
+                <span class="help">500 max</span>
+              </div>
+              <div id="answer-errors">{{ form.answer.errors }}</div>
+            </div>
+            <div class="privacy-row">{{ form.is_private }}<div>
+              <label for="{{ form.is_private.id_for_label }}">{{ form.is_private.label }}</label>
+              <p>{{ form.is_private.help_text }}</p>{{ form.is_private.errors }}</div>
             </div>
           </div>
-          {% if form.instance.is_private %}
-            <p class="help">Your current answer is private and won’t be used for matching.</p>
-          {% endif %}
-        </div>
-        <div class="card-footer">
-          <a class="button {% if joined %} secondary {% endif %} full-width" href="{% url 'weekly-drop' %}">
-            {% if joined %}
-              Manage registration
-            {% else %}
-              Join this week’s drop
-            {% endif %}
-          </a>
-        </div>
+          <div class="card-footer">
+            <button type="submit">Save answer</button>
+            <span class="small muted">You can change this anytime.</span>
+          </div>
+        </form>
       </section>
-      <section class="card">
-        <div class="card-body">
-          <h3>A little mystery, a real connection.</h3>
-          <p class="help">When a match is ready, a hint helps you break the ice. Your shared interest is revealed after you both confirm that you’ve met.</p>
-        </div>
+    {% endif %}
+    <aside class="stack drop-side">
+      <section class="drop-invitation" aria-labelledby="drop-title">
+        <div class="invitation-heading"><h2 id="drop-title">This week’s drop</h2><span class="drop-status">{% if joined %}You’re on the list{% else %}Open for hellos{% endif %}</span></div>
+        {% include 'components/schedule.html' %}
+        <h3>{% if joined %}A new hello is on the horizon.{% else %}Make room for<br>someone new.{% endif %}</h3>
+        <p>{% if joined %}Your registration is saved. You can manage it before the deadline.{% else %}A classmate. A shared curiosity. A reason to step outside your usual circle.{% endif %}</p>
+        {% if form.instance.is_private %}<p class="help">Your current answer is private and won’t be used for matching.</p>{% endif %}
+        <a class="button {% if joined %}secondary{% endif %}" href="{% url 'weekly-drop' %}">{% if joined %}Manage registration{% else %}Join this week’s drop{% endif %}<span aria-hidden="true">↗</span></a>
       </section>
+      <p class="drop-footnote">A little mystery, a real connection.<br><span>Get a hint when you’re matched. Discover your shared interest after you both confirm you’ve met.</span></p>
     </aside>
   </div>
   {% if match %}

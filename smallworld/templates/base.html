@@ -3,62 +3,36 @@
 <html lang="en">
   <head>
     <meta charset="utf-8">
-    <link rel="icon" href="data:,">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>
-      {% block title %}
-        Small World
-      {% endblock %}
-    </title>
+    <meta name="theme-color" content="#f9f7f2">
+    <link rel="icon" href="{% static 'smallworld/favicon.svg' %}" type="image/svg+xml">
+    <title>{% block title %}Small World · Find your people{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'smallworld/ui.css' %}">
-    <style>
-      {% block page_styles %}
-      {% endblock %}
-    </style>
+    <style>{% block page_styles %}{% endblock %}</style>
+    <script src="{% static 'smallworld/play.js' %}" defer></script>
   </head>
-  <body>
+  <body class="{% block body_class %}{% endblock %}">
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="topbar">
       <div class="topbar-inner">
-        <a class="brand" href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'home' %}{% endif %}">
-          Small World</a>
+        <a class="brand" href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'home' %}{% endif %}" aria-label="Small World home"><span class="brand-orbit" aria-hidden="true"><i></i><i></i></span>small world</a>
         {% if user.is_authenticated %}
           <nav class="navigation" aria-label="Main navigation">
-            <a href="{% url 'dashboard' %}"
-               {% block dashboard_current %}
-               {% endblock %}
-            >Dashboard</a>
-            <a href="{% url 'dashboard' %}#interests">Your interests</a>
-            <a href="{% url 'weekly-drop' %}"
-               {% block drop_current %}
-               {% endblock %}
-            >Weekly drop</a>
+            <a href="{% url 'dashboard' %}" {% block dashboard_current %}{% endblock %}>Your world</a>
+            <a href="{% url 'questionnaire' %}" {% block interests_current %}{% endblock %}>Your interests</a>
+            <a href="{% url 'weekly-drop' %}" {% block drop_current %}{% endblock %}>Weekly drop</a>
             {% if user.is_staff %}<a href="{% url 'staff-drops' %}">Organizer</a>{% endif %}
           </nav>
-          <div class="account">
-            <span class="avatar" aria-label="{{ user.first_name|default:user.username }}">{{ user.first_name|default:user.username|slice:':1'|upper }}</span>
-            <form method="post" action="{% url 'logout' %}">
-              {% csrf_token %}
-              <button class="text-button" type="submit" style="background:none;border:0;box-shadow:none;color:var(--muted);padding:4px;font-size:12px;font-weight:400">Log out</button>
-            </form>
-          </div>
+          <div class="account"><span class="avatar" role="img" aria-label="{{ user.first_name|default:user.username }}">{{ user.first_name|default:user.username|slice:':1'|upper }}</span><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="text-button" type="submit">Log out</button></form></div>
         {% else %}
-          <nav class="navigation" aria-label="Main navigation">
-          </nav>
-          <div class="actions"><a class="button secondary" href="{% url 'login' %}">Log in</a><a class="button" href="{% url 'signup' %}">Sign up</a></div>
+          <a class="header-note" href="{% url 'home' %}#how-it-works">A few strangers. A lot in common. <span aria-hidden="true">↗</span></a>
         {% endif %}
       </div>
     </header>
     <main class="shell" id="main">
-      {% for message in messages %}
-        <div role="status" class="notice {{ message.tags }}">{{ message }}</div>
-      {% endfor %}
-      {% block content %}
-      {% endblock %}
-      <footer class="footer">
-        <span>Small World · A little more in common.</span>
-        <span>Made for classmates.</span>
-      </footer>
+      {% for message in messages %}<div role="status" class="notice {{ message.tags }}">{{ message }}{% if 'questionnaire has been saved' in message.message %} <a href="{% url 'weekly-drop' %}">Join this week’s drop →</a>{% endif %}</div>{% endfor %}
+      {% block content %}{% endblock %}
+      <footer class="footer"><a class="footer-brand" href="{% url 'home' %}">small world</a><span>A little more in common.<br>Made for Yale classmates.</span><a href="{% url 'home' %}#how-it-works">How it works ↗</a></footer>
     </main>
   </body>
 </html>

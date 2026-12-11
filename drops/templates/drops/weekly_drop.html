@@ -11,14 +11,14 @@
     <div class="page-heading">
       <div>
         <p class="eyebrow">Step 2 · Make a connection</p>
-        <h1>Weekly drop</h1>
+        <h1>A fresh hello,<br>once a week.</h1>
         <p class="lede">Meet a classmate who shares one of your interests.</p>
       </div>
     </div>
     {% if closed %}
       <p class="notice" role="alert">That registration period has closed. Your registration was not changed. You can sign up for the drop below.</p>
     {% endif %}
-    <section class="card {% if joined %} card-selected {% endif %}">
+    <section class="card weekly-invitation {% if joined %} card-selected {% endif %}">
       <div class="card-header">
         <h2>Your registration</h2>
         <span class="badge {% if joined %} badge-blue {% endif %}">
@@ -61,17 +61,17 @@
         <p class="small">Joining puts you in the pool; it doesn’t guarantee a match.</p>
       </div>
     </section>
-    <section class="card" style="margin-top:20px">
+    <section class="card open-section">
       <div class="card-body">
         <h3>What happens next?</h3>
         <ol class="list">
-          <li>Share an interest on your dashboard. Only public answers are used.</li>
+          <li>Share your interests. A match needs at least one shared public interest; private answers can help matching but stay hidden.</li>
           <li>When a match is available, see your classmate and a conversation hint.</li>
           <li>Choose to meet. After meeting, you both confirm to reveal the shared interest.</li>
         </ol>
       </div>
     </section>
-    <section class="card" style="margin-top:20px">
+    <section class="card open-section">
       <div class="card-header">
         <h2>Your match history</h2>
         <span class="badge">{{ match_history|length }}</span>

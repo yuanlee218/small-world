@@ -1,28 +1,21 @@
 {% extends "base.html" %}
-{% block title %}
-  Log in · Small World
-{% endblock %}
+{% block title %}Log in · Small World{% endblock %}
+{% block body_class %}page-auth{% endblock %}
 {% block content %}
-  <div class="auth">
-    <section class="card">
-      <div class="card-body">
-        <p class="eyebrow">Good to see you</p>
-        <h1>Welcome to Small World</h1>
-        <p class="lede">Your next connection starts here.</p>
-        <form method="post">
-          {% csrf_token %}
-          {{ form.non_field_errors }}
-          {% for field in form %}
-            <div class="field">
-              <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>
-          {% endfor %}
-          <input type="hidden" name="next" value="{{ next }}">
-          <button class="full-width" type="submit">Log in</button>
-        </form>
-      </div>
-      <div class="card-footer">
-        <p class="small">New to Small World? <a href="{% url 'signup' %}">Create an account</a></p>
-      </div>
+  <div class="auth-world">
+    <section class="auth-story"><p class="eyebrow">Your people are out there.</p><h2>A familiar face.<br>A new little<br><em>connection.</em></h2>{% include "components/playground.html" %}</section>
+    <section class="auth-panel" aria-labelledby="auth-title">
+      {% include "components/auth_friends.html" %}
+      <nav class="auth-tabs" aria-label="Account access"><a href="{% url 'login' %}" aria-current="page">Log in</a><a href="{% url 'signup' %}">Sign up</a></nav>
+      <p class="eyebrow">Hey, you. Welcome back.</p><h1 id="auth-title">Small world,<br>good to see you.</h1><p class="lede">Pick up where your last hello left off.</p>
+      <form method="post" class="auth-form">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="notice" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        {% for field in form %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <button class="full-width" type="submit">Log in <span aria-hidden="true">↗</span></button>
+      </form>
+      <p class="auth-footnote">First time here? <a href="{% url 'signup' %}">Come on in.</a></p>
     </section>
   </div>
 {% endblock %}
