@@ -16,6 +16,18 @@ python manage.py runserver
 
 Log in at `/login` as `grader` with the local demo password above. Local development defaults to SQLite. The example team uses `/211c220` and `/211c220/stats`.
 
+## Docker Compose development
+
+To run Django and PostgreSQL together:
+
+```sh
+docker compose up --build
+```
+
+The app listens on `http://localhost:8000`, migrations and repeatable demo seed
+data run during startup, and `/health/` reports database readiness. The Compose
+database credentials are local development values only.
+
 ## AI interest tags — Sprint 2 / Issue #8
 
 This standalone Python demo sends fictional interest text to OpenRouter and

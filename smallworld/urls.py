@@ -12,9 +12,11 @@ from accounts.questionnaire_views import questionnaire
 from matching import views as matching_views
 from matching.interaction_views import match_interact
 from matching.chat import demo_chat
+from .views import health
 
 urlpatterns = [
     path("", TemplateView.as_view(template_name="home.html"), name="home"),
+    path("health/", health, name="health"),
     path("signup/", signup, name="signup"),
     path("login", LoginView.as_view(authentication_form=LoginForm), name="login"),
     path("logout", LogoutView.as_view(), name="logout"),

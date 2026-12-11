@@ -1,11 +1,11 @@
 framework: django
 database: postgres
 members:
-  - nickname: Yuan Lee
+  - nickname: sleepy-pigeon
     github: yuanlee218
-  - nickname: Hugo Yu
+  - nickname: inquisitive-hedgehog
     github: Hugo1223gogo
-  - nickname: Olivia Qi
+  - nickname: rich-caterpillar
     github: Shawyishere
-  - nickname: Doris Zhang
+  - nickname: zealous-hare
     github: zhiyu-zhang24
