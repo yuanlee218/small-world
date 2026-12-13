@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}A little hello · Small World{% endblock %}
+{% block title %}A little hello · Elm &amp; Bean{% endblock %}
 {% block body_class %}page-conversation{% endblock %}
 {% block content %}
   <a class="back" href="{% url 'weekly-drop' %}">← Your connections</a>
@@ -20,7 +20,7 @@
         <span class="conversation-mark" aria-hidden="true">↗</span>
       </header>
       <div class="conversation-log" role="log" aria-label="Your demo conversation" aria-live="polite" aria-relevant="additions" tabindex="0" data-chat-log>
-        <p class="conversation-date">A small world moment</p>
+        <p class="conversation-date">An Elm &amp; Bean moment</p>
         <div class="chat-message theirs greeting"><span class="message-author">{{ partner_name }}</span><p>So, {{ shared_interest }} brought us together. What got you into it?</p></div>
         <div data-chat-messages>
           {% for message in chat_messages %}
