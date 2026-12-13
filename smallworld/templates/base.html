@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f9f7f2">
     <link rel="icon" href="{% static 'smallworld/favicon.svg' %}" type="image/svg+xml">
-    <title>{% block title %}Small World · Find your people{% endblock %}</title>
+    <title>{% block title %}Elm &amp; Bean · Find your people{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'smallworld/ui.css' %}">
     <style>{% block page_styles %}{% endblock %}</style>
     <script src="{% static 'smallworld/play.js' %}" defer></script>
@@ -15,7 +15,7 @@
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="topbar">
       <div class="topbar-inner">
-        <a class="brand" href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'home' %}{% endif %}" aria-label="Small World home"><span class="brand-orbit" aria-hidden="true"><i></i><i></i></span>small world</a>
+        <a class="brand" href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'home' %}{% endif %}" aria-label="Elm &amp; Bean home"><span class="brand-orbit" aria-hidden="true"><i></i><i></i></span>Elm &amp; Bean</a>
         {% if user.is_authenticated %}
           <nav class="navigation" aria-label="Main navigation">
             <a href="{% url 'dashboard' %}" {% block dashboard_current %}{% endblock %}>Your world</a>
@@ -32,7 +32,7 @@
     <main class="shell" id="main">
       {% for message in messages %}<div role="status" class="notice {{ message.tags }}">{{ message }}{% if 'questionnaire has been saved' in message.message %} <a href="{% url 'weekly-drop' %}">Join this week’s drop →</a>{% endif %}</div>{% endfor %}
       {% block content %}{% endblock %}
-      <footer class="footer"><a class="footer-brand" href="{% url 'home' %}">small world</a><span>A little more in common.<br>Made for Yale classmates.</span><a href="{% url 'home' %}#how-it-works">How it works ↗</a></footer>
+      <footer class="footer"><a class="footer-brand" href="{% url 'home' %}">Elm &amp; Bean</a><span>A little more in common.<br>Made for Yale classmates.</span><a href="{% url 'home' %}#how-it-works">How it works ↗</a></footer>
     </main>
   </body>
 </html>
