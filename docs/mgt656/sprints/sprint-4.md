@@ -68,6 +68,9 @@ and kept those values out of code and secret configuration.
   required reviewers; set the staging/production URL variables and
   `RENDER_PRODUCTION_DEPLOY_HOOK` secret. These settings have not been
   configured by this work.
+- **Production acceptance:** The team confirmed authenticated profile
+  save/edit and weekly opt-in completed in production without issues on
+  December 18, 2026. Production deployment issue #9 is closed.
 - **Verification:** local SQLite ran 154 Django tests successfully and skipped
   2 PostgreSQL-specific tests. GitHub Actions on PostgreSQL 16 passed all 156
   Django tests, including concurrent registration and instant matching.

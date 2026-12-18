@@ -162,7 +162,7 @@ The multi-question frontend and school-based profile handoff are documented in [
 
 No database migration or extra deployment secret is required. This is immediate registration: email ownership verification and password-reset email delivery are not added. This change does not broaden the Yale school list or known-classmate-email questionnaire rules. No public signup can set staff or superuser status. The unique username constraint also handles simultaneous same-email signups; duplicate existing account emails are rejected by form validation.
 
-Registration PR baseline validation: full Django suite 93 tests (92 passed; one PostgreSQL-only test skipped with SQLite), plus browser signup using a fictional non-school email, automatic questionnaire redirect, logout, email login, and 390px mobile layout. Merge the registration PR and deploy staging before claiming the public URL supports signup.
+Registration PR baseline validation: full Django suite 93 tests (92 passed; one PostgreSQL-only test skipped with SQLite), plus browser signup using a fictional non-school email, automatic questionnaire redirect, logout, email login, and 390px mobile layout. Signup is now deployed; fresh-account registration and questionnaire acceptance are recorded in the Sprint 4 report.
 
 ### Immediate matching in the UI
 

@@ -256,7 +256,7 @@ coordinate with the team so nobody adds new test traffic after cleanup.
 | Database | Tag storage and re-tagging after edits, privacy policies, the full drop run, idempotent and interrupted runs, history exclusions | `matching/tests.py`, `accounts/test_questionnaire_backend.py` |
 | Request | Organizer permission, running a drop from the page, the dashboard card never containing the interest, the questionnaire page saving through real storage | same files |
 | Seed | Running `seed` twice creates nothing new; demo catalog has long-tail interests and varied answer wording; the named demo accounts are matched | `DemoCatalogTests`, `SeedAndExportTests` |
-| Staging smoke test | Migrations and seed, grader login, public A/B page, questionnaire persistence, real tagging and pairing | Team-reported live checks; GitHub CI on PostgreSQL 16 also passes concurrent registration and instant-matching tests |
+| Staging/production smoke test | Migrations and seed, grader login, public A/B page, questionnaire persistence, real tagging and pairing; production profile edit and weekly opt-in | Team-reported live checks; GitHub CI on PostgreSQL 16 also passes concurrent registration and instant-matching tests |
 
 **CI and deployment workflow:** `.github/workflows/ci.yml` runs
 `python manage.py test` on pull requests and pushes to `main`, using Python

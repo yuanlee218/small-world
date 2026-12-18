@@ -13,7 +13,8 @@ opt-in stories through pull requests, and start AI interest tagging.
   closed [profile story #3](https://github.com/yuanlee218/small-world/issues/3).
   Students can save and edit one interest answer; private answers are excluded
   from the querysets intended for matching and hints. The PR records passing
-  tests and migration checks. Authenticated deployment acceptance is pending.
+  tests and migration checks. Authenticated production acceptance was later
+  completed on December 18, 2026; see the Sprint 4 report.
 - **Production:** [the production app](https://small-world-production-tusk.onrender.com/)
   is public. [Deployment issue #9](https://github.com/yuanlee218/small-world/issues/9)
   records a separate Neon PostgreSQL database and successful grader sign-in.
@@ -35,10 +36,11 @@ The [staging homepage](https://small-world-9yx8.onrender.com/),
 [login form](https://small-world-9yx8.onrender.com/login), and
 [database-backed A/B statistics](https://small-world-9yx8.onrender.com/a7d994a/stats)
 returned HTTP 200 on recheck after initial timeouts. The equivalent production
-endpoints also returned 200. These checks establish public availability;
-profile save/edit and weekly opt-in still require authenticated acceptance
-after their deployment. Grader credentials belong in the course submission,
-not this repository.
+endpoints also returned 200. These checks establish public availability. At
+the time of this sprint report, profile save/edit and weekly opt-in still
+needed authenticated acceptance; the team confirmed production acceptance
+without issues on December 18, 2026 (see Sprint 4). Grader credentials belong
+in the course submission, not this repository.
 
 ## Working with agents
 
