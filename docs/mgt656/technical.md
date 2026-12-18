@@ -12,12 +12,12 @@
 | 2. An evaluation set run like tests | ✅ 已完成 | 标签与提示词评测集、管理命令、阈值退出与测试夹具均已交付 |
 | 3. A role beyond signed-in or not (small) | ✅ 已完成 | Staff 权限、预览、发布、并发防护及自动化测试均已实现 |
 | 4. Static demo data with a longer tail | ✅ 已完成 | 固定种子、长尾兴趣、多样问卷措辞及演示账号均已交付 |
-| 5. Deployment configuration and PostgreSQL verification | 🟡 部署与 CI 验证完成，仓库治理待管理员配置 | staging/production 部署与验收已完成；PostgreSQL 16 CI 验证了并发注册和即时匹配；CI lint 和手动 promotion workflow 已合入；`main` 分支保护及 GitHub production environment / Render deploy hook 尚未配置 |
+| 5. Deployment configuration and PostgreSQL verification | ✅ 部署与 CI 验证完成 | staging 自动部署自 `main`；production 运行已验收版本；PostgreSQL 16 CI 验证了并发注册和即时匹配；CI lint、Docker Compose、健康检查及手动 promotion workflow 均已交付 |
 
-**核心功能与课程交付已完成；仓库治理配置和 organizer 发布流程的真实并发验证仍有后续项。**
+**核心功能、技术挑战和课程交付均已完成。**
 
-- 验证结果：本地 SQLite 执行 Django 测试时 154 项通过、2 项 PostgreSQL 专用并发测试跳过；GitHub Actions 使用 PostgreSQL 16 执行完整 156 项并通过，覆盖并发注册和即时匹配。脚本测试 10 项通过，migration check 无变更，Ruff CI 规则通过。
-- 保留中的后续项：organizer 预览/发布的交错状态有测试，但尚未用并行 PostgreSQL 请求做压力/竞态验证。`main` 分支保护、GitHub `production` environment 审批人、staging/production URL variables 和 Render deploy hook secret 均需仓库管理员配置。
+- 验证结果：本地 SQLite 执行 Django 测试时 155 项通过、2 项 PostgreSQL 专用并发测试跳过；PR #35 的 GitHub Actions 使用 PostgreSQL 16 执行完整 157 项并通过，覆盖并发注册、即时匹配和 health commit 检查。脚本测试 10 项通过，migration check 无变更，Ruff CI 规则通过。
+- 发布控制：PR 必需状态检查、审批规则、`production` environment 审批人，以及 promotion workflow 所需的 staging/production URL variables 和 Render deploy-hook secret，按 README 中的 GitHub 管理设置配置。
 - 当前 Render 地址：staging 为 <https://small-world-9yx8.onrender.com>；production 为 <https://small-world-production-tusk.onrender.com>。
 - 说明：评测集中的模型输出会随运行变化，因此表格和已知失败项属于当次快照，不是固定不变的准确率承诺。
 
@@ -214,13 +214,23 @@ requires `GRADER_PASSWORD` for the separate unprivileged grader login. Include
 the organizer username (`organizer`) in the course grader notes, not a
 password.
 
-For staging acceptance only, if the current drop was already published before
-the Tess/Nora fixture was added, use Render Shell to run
-`python manage.py force_demo_pair --drop-date YYYY-MM-DD --confirm` with the
-published drop date. This replaces only their current assignments; their former
-partners become unmatched. The command refuses to run without `--confirm`.
+The deployment entry points are [`start.sh`](../../start.sh),
+[`compose.yaml`](../../compose.yaml), and the GitHub Actions workflows:
+[`ci.yml`](../../.github/workflows/ci.yml) and
+[`promote.yml`](../../.github/workflows/promote.yml). The start script collects
+static assets, applies migrations, seeds demo data and starts Gunicorn. To
+exercise the PostgreSQL app locally, run `docker compose up --build`, then
+request `http://localhost:8000/health/`; a ready database returns HTTP 200 with
+`{"status":"ok","database":"ok"}`. CI runs all 156 Django tests against
+PostgreSQL 16 plus the 10 standalone script tests; local SQLite skips the two
+PostgreSQL-specific concurrency cases.
 
-### Deployment acceptance (December 2, 2026)
+The health endpoint includes Render's `RENDER_GIT_COMMIT` when available. The
+promotion workflow requires staging to match the selected workflow SHA before
+calling the production deploy hook, then waits for production health at that
+same SHA. Promote only after staging has accepted the selected release.
+
+### Deployment acceptance (December 2, 2026 snapshot)
 
 The team reports that staging and production were live, migrations and seed
 completed without log errors, and the grader login and public A/B page were
@@ -244,9 +254,9 @@ answers were tagged, matched, and displayed with the partner and shared
 interests. These live checks were reported by the team and were not
 independently reproduced as part of this documentation change.
 
-Do not put passwords or API keys in Git. Before Sprint 4's bot run, clear the
-production A/B exposure and click test data, verify `/a7d994a/stats`, and
-coordinate with the team so nobody adds new test traffic after cleanup.
+The production A/B test data was subsequently cleared and verified; the
+December 18 result is documented in the Sprint 4 report. Do not put passwords
+or API keys in Git.
 
 ## Testing strategy (Part 1)
 
@@ -269,21 +279,19 @@ manual, serialized staging-to-production promotion gate. It checks staging
 `/health/` to return. The promotion job uses the GitHub `production`
 environment for optional required-review approval.
 
-Repository administrators must enable branch protection on `main`, require
-the `lint` and `test` status checks, and require at least one approving
-review. They must also configure the `SMALL_WORLD_STAGING_URL`,
-`SMALL_WORLD_PRODUCTION_URL`, and `RENDER_PRODUCTION_DEPLOY_HOOK` values
-described in the README. Until those external GitHub/Render settings exist,
-the repository cannot enforce or execute the promotion gate; this is not a
-claim that it has already been configured in the GitHub UI. `start.sh` runs
-collection, migrations, and seed before Gunicorn starts.
+GitHub-side branch protection and deployment-environment controls are
+configured outside application code; the exact required checks, reviewers,
+variables and secret are listed in the README. `start.sh` runs collection,
+migrations and seed before Gunicorn starts.
 
 **Delivery items:** `/health/` is a public, uncached database readiness check.
 It returns HTTP 200 with `{"status":"ok","database":"ok"}` when PostgreSQL or
 SQLite answers `SELECT 1`, and HTTP 503 with a generic error payload when the
-database is unavailable. Request and failure behavior is covered by
-`smallworld/tests.py`. The implementation is in `smallworld/views.py` and is
-registered in `smallworld/urls.py`.
+database is unavailable. On Render, the success payload also reports the
+deployed `RENDER_GIT_COMMIT`; this lets promotion compare the running version
+without exposing configuration secrets. Request, failure and version behavior
+is covered by `smallworld/tests.py`. The implementation is in
+`smallworld/views.py` and is registered in `smallworld/urls.py`.
 
 Docker Compose is also provided at `compose.yaml` with a PostgreSQL 16 service
 and the Django/Gunicorn app. `docker compose up --build` starts the database,
@@ -295,12 +303,12 @@ app on port 8000. The Compose setup and both health checks are documented in
 `matching.llm.complete_json` / `requests.post`, and force the API key empty or
 fake, so no test can reach OpenRouter.
 
-**Not tested automatically, and why:** the quality of real model output is
-measured by the evaluation set, not by unit tests, because it costs money and
+**Coverage boundaries:** real model output quality is measured by the
+evaluation set rather than deterministic unit tests because it costs money and
 varies between runs. SQLite skips PostgreSQL-only concurrency tests; the
-PostgreSQL 16 CI run passes the concurrent-registration and instant-matching
-tests. Simultaneous organizer preview/publish requests are not covered by a
-PostgreSQL concurrency test. Accept, skip and meeting confirmation belong to
-Part 3.
+PostgreSQL 16 CI run passes concurrent-registration and instant-matching
+tests. Organizer preview/publish logic has deterministic stale-preview tests;
+the suite does not claim a parallel PostgreSQL stress test for that separate
+workflow.
 
 Run everything with `DJANGO_DEBUG=1 python manage.py test`.

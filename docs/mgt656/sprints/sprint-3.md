@@ -88,12 +88,13 @@ The team has started the technical-challenge work listed in
   output.
 - **Organizer role and workflow:** Staff-only preview, recompute, and publish
   behavior is implemented and covered by automated tests; the team reports
-  using the organizer workflow on staging. PostgreSQL-specific concurrent
-  request behavior is still unverified.
+  using the organizer workflow on staging. The PostgreSQL 16 CI suite now
+  covers concurrent registration and instant matching; coverage boundaries
+  for organizer preview/publish are recorded in the technical report.
 - **Deployment and demo data:** Render staging/production configuration,
   repeatable seed data, named acceptance accounts, and the staging smoke tests
-  above provide supporting deployment work. Live staging verification remains
-  team-reported.
+  above provide supporting deployment work. The live staging checks in this
+  report were reported by the team.
 
 ## Post-match acceptance on staging
 
@@ -101,27 +102,28 @@ The team has started the technical-challenge work listed in
   A accepted, then B accepted; A confirmed the meeting alone and neither
   participant could see the complete shared interest; after B confirmed, both
   participants could see it.
-- **Deferred to next week:** The skip flow has not yet been tested. Testing was
-  postponed because the Wednesday 8:00 p.m. drop cutoff had passed and the
-  following week's drop had not yet been published. Once that drop is
-  published, test that either participant can skip and that both see the
-  pairing is closed.
+- **At this sprint's snapshot, deferred:** The skip flow was postponed because
+  the Wednesday 8:00 p.m. drop cutoff had passed and the following week's drop
+  had not yet been published. It was subsequently tested and passed on staging
+  during Sprint 4; see the Sprint 4 acceptance report.
 
 ## Working with an AI agent
 
 During review of PR #16, an AI reviewer found that the sensitive-interest
 filter caught `sexuality` but missed phrases such as “sexual orientation” and
 “financial situation.” The team expanded the filter and added a regression
-test before merging. The full local suite then passed; the live model and
-PostgreSQL checks remain separate team responsibilities.
+test before merging. The full local suite then passed. Later production acceptance and PostgreSQL
+16 CI verification are recorded in the Sprint 4 report and technical report.
 
-## Next sprint backlog
+## Next sprint backlog (as of December 3, 2026)
 
 Next week, publish a new drop and complete the deferred skip acceptance test:
 either participant skips, and both see that the pairing is closed. The
 mutual-consent/reveal flow is implemented and its staging acceptance has
-passed; do not track it as unstarted work. Remaining technical follow-up:
-verify PostgreSQL concurrent organizer requests, clear production A/B
-exposure/click test data before the next bot run, decide whether to automate
-weekly matching or enable broader-theme matching, and confirm whether branch
-protection requires CI.
+passed; do not track it as unstarted work. Planned follow-up at that point included PostgreSQL concurrency checks,
+clearing production A/B test data before the bot run, deciding whether to
+automate weekly matching or enable broader-theme matching, and CI branch
+protection. The production A/B data was reset and its post-run result is in the
+Sprint 4 report; the PostgreSQL CI coverage and GitHub release-control setup
+are described in the final technical report. Weekly matching remains an
+organizer-controlled product workflow.

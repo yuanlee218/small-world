@@ -1,5 +1,7 @@
 # 问卷 v2：Olivia 前端完成项 / Hugo 后端对接
 
+> 历史设计与协作记录。它记录 Sprint 3 期间讨论的多题问卷方案，不是当前部署应用的功能清单或最终验收标准。实际产品流程和验收见 [技术报告](../../technical.md) 与 [Sprint 4 报告](../../sprints/sprint-4.md)。
+
 ## 已定的产品与前端规则
 
 - 7 道题，可任选，至少回答 2 道，每条最多 200 个字符；每题单独私密开关。题目用稳定的 `question_key` 标识，调整措辞不改数据库结构。
@@ -19,7 +21,7 @@
 - 已启用后端时 Dashboard 显示多题完成数量和“编辑问卷”入口。原 Dashboard 的过期单题 POST 不会被写入新多题数据。
 - `accounts/test_questionnaire.py`：表单校验、独立隐私、邮箱、可变题库、预览不落库、登录/生产边界、后端 load/save 对接及旧页面回退测试。
 
-## Hugo 还需要完成
+## 原始后端集成清单（历史记录）
 
 1. 新增/迁移多题答案存储、学院、毕业年份、已认识同学排除记录。**保留旧 500 字回答原文，不静默截到 200**；可映射到 `niche_topic`，让用户编辑并补足第二题。原私密状态和旧隐私约定继续保留，直到用户按新规则保存。
 2. 在 `backend.load(user)` 返回本页要求的数据；所有 ID 从登录用户推导。
@@ -80,6 +82,10 @@ Only use [templates](templates) after the multi-answer backend/policy is active.
 
 Log into a local dev account and open `/dev/questionnaire/` with `DJANGO_DEBUG=1`. POST validates but explicitly reports that nothing was saved. In production that preview is 404. `/questionnaire/` requires a configured real adapter; otherwise it keeps the legacy flow available.
 
-Before calling this shipped: Hugo's adapter must round-trip edits/clears/private flags and exclusions in the real database, preserve legacy data, and enforce v2 matching rules. Then deploy to staging, test with two accounts and check all-private/no-eligible-match, private/public tag overlap, email exclusions, accepted/meeting states and unauthorized access.
+## 本提案当时的验证记录
+
+The December 1 snapshot below records the state of this design exploration.
+Current deployed behavior and later team acceptance are documented in the
+linked technical and Sprint 4 reports.
 
 验证记录（2026-12-01）：26 项 Django 测试中 25 项通过，1 项 PostgreSQL 专用并发测试在 SQLite 下跳过；静态资源收集成功。浏览器检查了只答一题的错误、填写两题成功、独立私密开关、学院/年份选择保持、390px 手机无横向溢出和桌面/手机的字段排版。适配器的 load/save 使用测试替身验证，**不是 Hugo 的真实数据库实现**。未做 staging 新问卷验收。

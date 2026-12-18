@@ -82,7 +82,7 @@ A joined first and correctly received no eligible overlap yet. After B saved and
 
 Two independent browser sessions then verified both acceptances, account-email links appearing only after mutual acceptance, no reveal after one meeting confirmation, public-interest reveal after both confirmations, automatic page updates and persistence after reload. Private map answers/tags never appeared on the match page. No email was sent; the two meeting confirmations were simulated with fictitious QA accounts.
 
-Evidence: ignored `output/playwright/live-ai-flow.json`, `live-ai-mutual.png`, and `live-ai-revealed.png`. The key is in the ignored local `.env` with mode 0600, and is absent from the report. This acceptance is local only; it is not a staging or production deployment.
+Evidence: ignored `output/playwright/live-ai-flow.json`, `live-ai-mutual.png`, and `live-ai-revealed.png`. The key is in the ignored local `.env` with mode 0600, and is absent from the report. This was the local acceptance snapshot; later staging and production acceptance is recorded in the Sprint 4 report.
 
 ### Local walkthrough for the signed-in user
 

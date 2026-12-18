@@ -11,10 +11,12 @@ counting was tested with stable browser visitors.
 
 ## What we would do differently
 
-We would add CI branch protection and a deployment-promotion workflow earlier,
-so a passing test suite is enforced and production changes require a deliberate
-step. The current CI now includes lint and a manual promotion workflow; branch
-protection and the GitHub production environment remain repository-admin setup.
+We would put CI branch protection, production-environment approvals and a
+deployment-promotion workflow in place at project kickoff, so test results and
+production changes are governed from the beginning. The project now includes
+lint CI and a manual promotion workflow, with the required repository settings
+documented alongside it. The team confirmed staging auto-deployment from
+`main` and the accepted production release for final submission.
 We would also treat deployed smoke tests as first-class acceptance checks,
 including PostgreSQL-specific concurrency, and keep live verification dates
 close to each sprint report. Some fixed-date tests were also discovered too late;

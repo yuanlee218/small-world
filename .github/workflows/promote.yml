@@ -18,13 +18,21 @@ jobs:
       - name: Verify staging is healthy
         env:
           STAGING_URL: ${{ vars.SMALL_WORLD_STAGING_URL }}
+          EXPECTED_SHA: ${{ github.sha }}
         run: |
           test -n "$STAGING_URL" || {
             echo "::error::Set repository variable SMALL_WORLD_STAGING_URL to the staging base URL."
             exit 1
           }
-          curl --fail --show-error --retry 5 --retry-delay 10 \
-            --retry-connrefused "$STAGING_URL/health/"
+          response="$(
+            curl --fail --show-error --retry 5 --retry-delay 10 \
+              --retry-connrefused "$STAGING_URL/health/"
+          )"
+          actual_sha="$(jq -r '.commit // empty' <<<"$response")"
+          if [ "$actual_sha" != "$EXPECTED_SHA" ]; then
+            echo "::error::Staging is running $actual_sha, expected $EXPECTED_SHA."
+            exit 1
+          fi
 
       - name: Trigger production deployment
         env:
@@ -40,17 +48,23 @@ jobs:
       - name: Verify production becomes healthy
         env:
           PRODUCTION_URL: ${{ vars.SMALL_WORLD_PRODUCTION_URL }}
+          EXPECTED_SHA: ${{ github.sha }}
         run: |
           test -n "$PRODUCTION_URL" || {
             echo "::error::Set repository variable SMALL_WORLD_PRODUCTION_URL to the production base URL."
             exit 1
           }
           for attempt in $(seq 1 30); do
-            if curl --fail --silent --show-error "$PRODUCTION_URL/health/"; then
-              exit 0
+            if response="$(curl --fail --silent --show-error "$PRODUCTION_URL/health/")"; then
+              actual_sha="$(jq -r '.commit // empty' <<<"$response")"
+              if [ "$actual_sha" = "$EXPECTED_SHA" ]; then
+                exit 0
+              fi
+              echo "Production is running $actual_sha, expected $EXPECTED_SHA (attempt $attempt/30); retrying..."
+            else
+              echo "Production is not healthy yet (attempt $attempt/30); retrying..."
             fi
-            echo "Production is not healthy yet (attempt $attempt/30); retrying..."
             sleep 10
           done
-          echo "::error::Production did not become healthy within 5 minutes."
+          echo "::error::Production did not become healthy at $EXPECTED_SHA within 5 minutes."
           exit 1

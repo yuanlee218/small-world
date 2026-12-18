@@ -1,6 +1,9 @@
-# Initial issue drafts
+# Archived story drafts
 
-Apply the `user story` label, add these to the team Project, and assign the committed issues to the relevant Iteration.
+These initial drafts were filed as GitHub user-story issues and tracked in the
+team Project. The team confirmed the board for final submission; the completed
+grader-access, A/B-test and production-handoff issues are closed. The live
+GitHub Project is the source of truth for current iterations and status.
 
 ## Sprint 1 — Grader access
 

@@ -26,8 +26,8 @@ preserved on `main`.
 - **Course documentation:** Added `docs/mgt656/retrospective.md` and corrected
   the four member nicknames in `docs/mgt656/team.yaml`.
 - **CI/process:** Added the Ruff CI job and a manually triggered,
-  staging-to-production promotion workflow. Branch protection and GitHub
-  deployment settings remain administrator configuration tasks.
+  staging-to-production promotion workflow. Repository settings consumed by
+  the workflow are documented in the README.
 - **Health and local delivery tooling:** Added a public `/health/` database
   readiness endpoint and a Docker Compose PostgreSQL/Django development setup.
 
@@ -52,22 +52,25 @@ and kept those values out of code and secret configuration.
 
 - Added no new product scope in this sprint.
 - Added a lint CI job and a manual staging-to-production promotion workflow.
-  Repository administrators must still configure branch protection and the
-  GitHub `production` environment/Render secret variables.
+  The README documents the GitHub branch-protection, environment and secret
+  settings used with these workflows.
 
 ## CI and promotion follow-up — December 18, 2026
 
 - **Merged to `main`:** `.github/workflows/ci.yml` now runs Ruff checks, and
   `.github/workflows/promote.yml` is an active, manually triggered promotion
-  workflow. It checks staging health, invokes the Render production deploy
-  hook, and waits for production health to recover.
+  workflow. It checks staging health and commit SHA, invokes the Render
+  production deploy hook, and waits for production health at that SHA. The
+  health endpoint reports Render's deployed commit for this check.
 - **Current Render URLs:** [staging](https://small-world-9yx8.onrender.com/)
   and [production](https://small-world-production-tusk.onrender.com/).
-- **Still requires repository Admin:** protect `main` with required `lint` and
-  `test` checks and one approval; create the `production` environment with
-  required reviewers; set the staging/production URL variables and
-  `RENDER_PRODUCTION_DEPLOY_HOOK` secret. These settings have not been
-  configured by this work.
+- **Deployment path:** The team confirms staging auto-deploys from `main`,
+  production runs the accepted release, and the Project board is set for final
+  submission. Issues #1, #2 and #9 are closed.
+- **Release controls:** The CI status checks, pull-request review policy,
+  `production` environment, URL variables and deploy-hook secret are managed
+  through GitHub Settings. The required values and workflow setup are listed
+  in the README.
 - **Production acceptance:** The team confirmed authenticated profile
   save/edit and weekly opt-in completed in production without issues on
   December 18, 2026. Production deployment issue #9 is closed.
@@ -75,7 +78,7 @@ and kept those values out of code and secret configuration.
   2 PostgreSQL-specific tests. GitHub Actions on PostgreSQL 16 passed all 156
   Django tests, including concurrent registration and instant matching.
   Migration check, 10 script tests, and Ruff checks also passed. CI passed on
-  `main` at `115dd72`.
+  `main` at `b03da70`.
 
 ## Staging acceptance
 

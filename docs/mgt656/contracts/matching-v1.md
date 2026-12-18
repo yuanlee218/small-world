@@ -1,8 +1,14 @@
-# Small World matching and interaction contract v1
+# Historical matching and interaction contract v1
 
-Questionnaire v2 follow-up: see [the new school-based questionnaire and policy handoff](questionnaire-v2/README.md). V1 stays active until the v2 backend is implemented and users save under the new policy.
+> Archived proposal prepared on December 1, 2026. It records an early JSON
+> integration design, not the deployed application's API or a current backlog.
+> For shipped matching and interaction behavior, see
+> [the technical report](../technical.md) and
+> [Sprint 4 acceptance](../sprints/sprint-4.md).
 
-Status: **proposed integration contract**, prepared by Part 2 on December 1, 2026. The routes, importers, matching job and persistence below are **not implemented by this document**. Existing working routes remain `/dashboard` and `/weekly-drop/`. Existing frontend adapter: `smallworld/ui.py`; component: `smallworld/templates/components/match_card.html`.
+The routes, payloads and CSV mapping below are design examples retained for
+project history. Use the deployed Django views and templates as the runtime
+source of truth.
 
 ## Ownership and order of work
 

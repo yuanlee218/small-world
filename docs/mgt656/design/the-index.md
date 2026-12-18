@@ -1,5 +1,10 @@
 # Small World frontend: The Index preview adaptation
 
+> This document describes the visual component and DEBUG gallery, not the
+> deployed matching backend. The production matching, acceptance, skip and
+> confirmation flow is documented in [the technical report](../technical.md)
+> and [Sprint 4](../sprints/sprint-4.md).
+
 Reference: [The Index by Fabricatr](https://www.framer.com/marketplace/templates/the-index/) and its [live preview](https://theindex.framer.website/). The user selected this reference and authorized adapting its preview into the existing Django project. This implementation is independently written; it does not include the paid Framer template source, logos or photographs.
 
 ## Verified visual system
@@ -64,7 +69,9 @@ context['match'] = make_match_card(
 
 The endpoint name above is illustrative; no matching endpoint is invented by this PR. An empty `action_url` disables all action buttons. When wired, the component sends CSRF-protected POSTs with `action=accept`, `skip` or `confirm_meeting`. The backend must validate match membership and transitions, prevent duplicate actions, and derive state from persisted decisions. Agreeing to meet is **not** proof of meeting. Both persisted meeting confirmations are required before `revealed`. Never trust a requested state or CSS visibility for authorization. `make_match_card` excludes `shared_interest` from every unrevealed payload; templates also restrict rendering to `revealed`. Private answers must never be used for hints or matching.
 
-The frontend does not implement matching, contact exchange, persisted acceptance/skip/confirmation, or production deployment. Those remain team integration tasks.
+The gallery is a visual preview with inert action buttons by design. Production
+matching, contact exchange, persisted accept/skip/confirmation and deployment
+use the Django application paths documented in the linked final reports.
 
 ## Static files and deployment
 
@@ -88,8 +95,11 @@ Validation inherited from the functional frontend on November 30, 2026 (visual r
 - Newsreader, Manrope and League Gothic are bundled locally with source licenses. Font families and primary palette were checked against the live preview's CSS and browser computed styles.
 - Desktop and mobile screenshots inspected for home, dashboard and match card. Home, dashboard, registration and all eight match states fit a 390px viewport without horizontal overflow.
 - Django: 15 tests discovered, 14 passed, one PostgreSQL-only concurrency test skipped on SQLite; system check clean. Production `collectstatic` builds the font and stylesheet manifest successfully.
-- Matching and interaction persistence still require the teammates' backend integration described above. No production deployment is claimed.
+- At this December 1 snapshot, the gallery was a local visual preview.
+  Backend matching and interaction persistence were subsequently integrated
+  into the deployed app; see the technical and Sprint 4 reports.
 
-## Concrete team contract
+## Historical team contract
 
-See [matching-v1.md](../contracts/matching-v1.md) for proposed endpoint routes, viewer-specific state transitions, privacy rules, Part 1/Part 3 ownership and downloadable CSV headers/examples. These routes remain a design contract until the interaction backend implements them.
+See [matching-v1.md](../contracts/matching-v1.md) for the archived API proposal,
+viewer-specific state transitions, privacy rules and CSV examples.
