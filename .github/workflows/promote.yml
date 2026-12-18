@@ -1,0 +1,56 @@
+name: Promote staging to production
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  promote:
+    name: Promote to production
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: small-world-production-promotion
+      cancel-in-progress: false
+    steps:
+      - name: Verify staging is healthy
+        env:
+          STAGING_URL: ${{ vars.SMALL_WORLD_STAGING_URL }}
+        run: |
+          test -n "$STAGING_URL" || {
+            echo "::error::Set repository variable SMALL_WORLD_STAGING_URL to the staging base URL."
+            exit 1
+          }
+          curl --fail --show-error --retry 5 --retry-delay 10 \
+            --retry-connrefused "$STAGING_URL/health/"
+
+      - name: Trigger production deployment
+        env:
+          DEPLOY_HOOK: ${{ secrets.RENDER_PRODUCTION_DEPLOY_HOOK }}
+        run: |
+          test -n "$DEPLOY_HOOK" || {
+            echo "::error::Set secret RENDER_PRODUCTION_DEPLOY_HOOK to the Render deploy hook."
+            exit 1
+          }
+          curl --fail --show-error --retry 3 --retry-delay 10 \
+            --request POST "$DEPLOY_HOOK"
+
+      - name: Verify production becomes healthy
+        env:
+          PRODUCTION_URL: ${{ vars.SMALL_WORLD_PRODUCTION_URL }}
+        run: |
+          test -n "$PRODUCTION_URL" || {
+            echo "::error::Set repository variable SMALL_WORLD_PRODUCTION_URL to the production base URL."
+            exit 1
+          }
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --show-error "$PRODUCTION_URL/health/"; then
+              exit 0
+            fi
+            echo "Production is not healthy yet (attempt $attempt/30); retrying..."
+            sleep 10
+          done
+          echo "::error::Production did not become healthy within 5 minutes."
+          exit 1

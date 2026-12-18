@@ -130,6 +130,25 @@ Leave `DJANGO_DEBUG` unset on staging. Use HTTPS for login and A/B verification.
 
 After deploying, sign in, sign out, and use a private window for the A/B page. Refresh it and submit the button twice, checking that the same variant is shown and that stats increase by exactly one impression and one click. Verify with a fresh private session that a new visitor is counted. A tied click rate uses kudos.
 
+## CI and promotion
+
+Pull requests and pushes to `main` run migration checks, the Django suite,
+script tests, and Ruff lint. Before production promotion, repository
+administrators should:
+
+1. Require the `lint` and `test` status checks in the `main` branch protection
+   rules and require at least one approving review.
+2. Create a GitHub Environment named `production` and add one or more required
+   reviewers.
+3. Set repository variables `SMALL_WORLD_STAGING_URL` and
+   `SMALL_WORLD_PRODUCTION_URL` to the public base URLs.
+4. Set repository secret `RENDER_PRODUCTION_DEPLOY_HOOK` to the Render
+   production service deploy hook.
+
+Run `.github/workflows/promote.yml` with **Run workflow** only after staging
+acceptance is complete. It verifies staging health, triggers the Render
+production deploy hook, and waits for production `/health/` to recover.
+
 ## Frontend components
 
 See [The Index adaptation and backend handoff](docs/mgt656/design/the-index.md) for visual-reference estimates, local setup and match-card integration. With `DJANGO_DEBUG=1`, authenticated developers can inspect all eight match states at `/dev/ui/`. Real profile and opt-in actions remain at `/dashboard` and `/weekly-drop/`.
