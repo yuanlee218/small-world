@@ -68,7 +68,7 @@ and kept those values out of code and secret configuration.
   configured by this work.
 - **Local verification:** 156 Django tests passed and 2 PostgreSQL-specific
   tests were skipped under SQLite; migration check, 10 script tests, and Ruff
-  checks passed. GitHub Actions CI passed on `main` at `acecaeb`.
+  checks passed. GitHub Actions CI passed on `main` at `115dd72`.
 
 ## Staging acceptance
 
@@ -143,9 +143,12 @@ and kept those values out of code and secret configuration.
   for both variants, handled the zero-visit case without error, and returned
   a valid `preferred` value. The cleanup was run directly in Neon because
   Render's free tier does not provide a shell for a Django management command.
-- **Post-reset handling:** No further visits were sent to the production A/B
-  page and production was not redeployed, leaving the table empty for the
-  bot's run.
+- **Post-run verification (December 18, 2026):** The live production
+  `/a7d994a/stats` endpoint returned `preferred: kudos`, with 320 impressions
+  and 258 clicks for kudos and 280 impressions and 28 clicks for thanks.
+  The read-only stats request made during this check did not create an
+  impression. These are current endpoint totals; they do not independently
+  establish the source of every visit.
 - **Demo journey:** PR #32, [Build playful onboarding and a complete
   immediate-match demo journey](https://github.com/yuanlee218/small-world/pull/32),
   was merged to `main` on December 11, 2026. The complete flow was tested:
