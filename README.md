@@ -28,12 +28,13 @@ The app listens on `http://localhost:8000`, migrations and repeatable demo seed
 data run during startup, and `/health/` reports database readiness. The Compose
 database credentials are local development values only.
 
-## AI interest tags — Sprint 2 / Issue #8
+## Standalone AI tagging experiment — Sprint 2 / Issue #8
 
-This standalone Python demo sends fictional interest text to OpenRouter and
-prints interest tags. It does not need Django, a database, or the profile page.
-It is an initial AI experiment; saving tags to profiles and using them in
-matching are future work.
+This standalone Python script is the original OpenRouter experiment. The
+deployed app now tags saved questionnaire answers and uses eligible public tags
+for matching; see [Tags and matching](#tags-and-matching) and the
+[technical report](docs/mgt656/technical.md). The script remains a small,
+isolated way to inspect structured model output with fictional text.
 
 After installing `requirements.txt` in the local virtual environment above, run:
 
@@ -58,8 +59,8 @@ python scripts/tag_interests.py --prompt-key --model openai/gpt-4o-mini --text "
 
 `OPENROUTER_MODEL` can also set the model. A successful run prints JSON containing
 the timestamp, input, requested and served model, request ID, and actual tag
-output. Copy that output and the exact command into the PR for #8. Output varies
-by model; the code does not substitute hand-written tags if the API fails.
+output. Output varies by model; the code does not substitute hand-written tags
+if the API fails.
 The script rejects empty or oversized input, malformed output, duplicate tags,
 and incomplete responses. It reports key, credit, rate-limit, and connection
 errors without printing credentials.
@@ -72,8 +73,8 @@ python -m unittest discover -s scripts -p 'test_*.py' -v
 
 The tests mock the API and cover parsing, input validation, failure handling,
 and the command-line flow. They do not measure the quality of the model's tags;
-inspect the real demo output for that. Tests do not count as the real OpenRouter
-call required by #8.
+inspect the real demo output for that. The production integration and its
+evaluation set are described in the technical report.
 
 API references: [chat completions](https://openrouter.ai/docs/api/reference/overview)
 and [structured outputs](https://openrouter.ai/docs/guides/features/structured-outputs).
@@ -83,8 +84,10 @@ and [structured outputs](https://openrouter.ai/docs/guides/features/structured-o
 Questionnaire answers are tagged through OpenRouter, students who share a
 rare, specific tag are paired once a week, and each pair gets a hint that does
 not name the interest. Rules, weights and teammate notes are in
-[docs/mgt656/handoff/part1-tags-matching.md](docs/mgt656/handoff/part1-tags-matching.md);
-the technical write-up is in [docs/mgt656/technical.md](docs/mgt656/technical.md).
+the archived collaboration handoff is in
+[docs/mgt656/handoff/part1-tags-matching.md](docs/mgt656/handoff/part1-tags-matching.md),
+and the shipped implementation is described in
+[docs/mgt656/technical.md](docs/mgt656/technical.md).
 
 For local development, copy these into an untracked `.env` file in the project
 root (it is read only when present, and is ignored by git):
@@ -146,15 +149,16 @@ administrators should:
 4. Set repository secret `RENDER_PRODUCTION_DEPLOY_HOOK` to the Render
    production service deploy hook.
 
-Run `.github/workflows/promote.yml` with **Run workflow** only after staging
-acceptance is complete. It verifies staging health, triggers the Render
-production deploy hook, and waits for production `/health/` to recover.
+Run `.github/workflows/promote.yml` on `main` only after staging acceptance is
+complete. It requires staging to report the selected commit SHA, triggers the
+Render production deploy hook, and waits for production `/health/` to report
+that same SHA.
 
 ## Frontend components
 
 See [The Index adaptation and backend handoff](docs/mgt656/design/the-index.md) for visual-reference estimates, local setup and match-card integration. With `DJANGO_DEBUG=1`, authenticated developers can inspect all eight match states at `/dev/ui/`. Real profile and opt-in actions remain at `/dashboard` and `/weekly-drop/`.
 
-The multi-question frontend and school-based profile handoff are documented in [Questionnaire v2](docs/mgt656/contracts/questionnaire-v2/README.md). With DEBUG enabled, `/dev/questionnaire/` is a validation-only preview; the default backend adapter stores real answers at `/questionnaire/`.
+The original multi-question design proposal is retained in the archived [Questionnaire v2 handoff](docs/mgt656/contracts/questionnaire-v2/README.md). With DEBUG enabled, `/dev/questionnaire/` is a validation-only preview; the deployed questionnaire stores real answers at `/questionnaire/`.
 
 ## Public registration
 

@@ -8,4 +8,4 @@ The public [A/B page](https://small-world-9yx8.onrender.com/a7d994a) assigns eac
 
 The coding agent implemented the first-click update as a single conditional database operation. We checked the behavior through the public site by clicking twice and comparing live counts before and after.
 
-For Sprint 2, the [team backlog](https://github.com/users/yuanlee218/projects/1) prioritizes profiles and weekly opt-in. The next deployment milestone is a separate production environment.
+At this sprint's snapshot, the [team backlog](https://github.com/users/yuanlee218/projects/1) prioritized profiles and weekly opt-in; production was the next deployment milestone. Later production delivery is recorded in Sprint 4.

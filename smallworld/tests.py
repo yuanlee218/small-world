@@ -24,3 +24,13 @@ class HealthTests(TestCase):
             response.content,
             {"status": "error", "database": "unavailable"},
         )
+
+    def test_health_reports_render_commit_when_available(self):
+        with patch.dict("os.environ", {"RENDER_GIT_COMMIT": "abc123"}):
+            response = self.client.get(reverse("health"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertJSONEqual(
+            response.content,
+            {"status": "ok", "database": "ok", "commit": "abc123"},
+        )

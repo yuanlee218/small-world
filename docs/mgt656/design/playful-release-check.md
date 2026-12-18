@@ -2,7 +2,8 @@
 
 Checked locally on December 11, 2026 (America/New_York), after incorporating
 `origin/main` at `3ed2b3f`. This is local acceptance evidence, not a staging or
-production deployment claim.
+production deployment claim for that date. Later staging and production
+acceptance is recorded in [Sprint 4](../sprints/sprint-4.md).
 
 ## Browser acceptance
 
@@ -59,4 +60,5 @@ and preserving existing assignments.
 - Matching still requires an eligible available partner and a public shared
   interest. Empty/no-overlap pools show a retry state, not a fabricated match.
 - Local keys, databases, test credentials and browser artifacts are excluded
-  from Git. This change does not merge itself or deploy an environment.
+  from Git. The change was subsequently merged and deployed; current live
+  acceptance is recorded in Sprint 4.

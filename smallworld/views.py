@@ -1,3 +1,5 @@
+import os
+
 from django.db import DatabaseError, connection
 from django.http import JsonResponse
 from django.views.decorators.cache import never_cache
@@ -17,4 +19,8 @@ def health(request):
             status=503,
         )
 
-    return JsonResponse({"status": "ok", "database": "ok"})
+    response = {"status": "ok", "database": "ok"}
+    commit = os.environ.get("RENDER_GIT_COMMIT")
+    if commit:
+        response["commit"] = commit
+    return JsonResponse(response)
