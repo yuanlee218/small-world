@@ -1,4 +1,4 @@
-# Small World
+# Elm & Bean
 
 Every week, meet a classmate you barely know who shares something surprisingly specific with you.
 
