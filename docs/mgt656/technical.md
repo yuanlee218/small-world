@@ -1,5 +1,26 @@
 # Technical challenge and testing
 
+## 完成进度（新增）
+
+**更新时间：2026年12月18日**
+
+核心交付内容已完成，以下五项均已实现并纳入测试或验收流程：
+
+| 项目 | 状态 | 完成说明 |
+| --- | --- | --- |
+| 1. Structured LLM output that drives app behavior | ✅ 已完成 | 标签、匹配、提示词与失败处理已实现；已进行本地与线上验收 |
+| 2. An evaluation set run like tests | ✅ 已完成 | 标签与提示词评测集、管理命令、阈值退出与测试夹具均已交付 |
+| 3. A role beyond signed-in or not (small) | ✅ 已完成 | Staff 权限、预览、发布、并发防护及自动化测试均已实现 |
+| 4. Static demo data with a longer tail | ✅ 已完成 | 固定种子、长尾兴趣、多样问卷措辞及演示账号均已交付 |
+| 5. Deployment configuration and PostgreSQL verification | 🟡 功能与部署验收完成，仓库治理待管理员配置 | staging/production 部署与验收已完成；CI lint 和手动 promotion workflow 已合入，`main` 分支保护及 GitHub production environment / Render deploy hook 尚未配置；SQLite 无法验证 PostgreSQL 并发行为 |
+
+**核心功能与课程交付已完成；仓库治理和 PostgreSQL 并发验证仍有明确后续项。**
+
+- 本地验证：Django 156 项通过、2 项因 SQLite 不支持而跳过；脚本测试 10 项通过；migration check 无变更；Ruff CI 规则通过。
+- 保留中的后续项：PostgreSQL 并发请求行为仍需在 PostgreSQL 环境验证。`main` 分支保护、GitHub `production` environment 审批人、staging/production URL variables 和 Render deploy hook secret 均需仓库管理员配置。
+- 当前 Render 地址：staging 为 <https://small-world-9yx8.onrender.com>；production 为 <https://small-world-production-tusk.onrender.com>。
+- 说明：评测集中的模型输出会随运行变化，因此表格和已知失败项属于当次快照，不是固定不变的准确率承诺。
+
 Each part of the team adds its items here. The three Part 1 technical
 challenges below cover structured AI output, model evaluation, and organizer
 permissions. Each links to its implementation and a way to see it working.
@@ -202,12 +223,12 @@ partners become unmatched. The command refuses to run without `--confirm`.
 The team reports that staging and production were live, migrations and seed
 completed without log errors, and the grader login and public A/B page were
 verified in both environments:
-[staging login](https://small-world-staging.onrender.com/login),
-[staging A/B page](https://small-world-staging.onrender.com/a7d994a),
-[staging stats](https://small-world-staging.onrender.com/a7d994a/stats),
-[production login](https://small-world-production.onrender.com/login),
-[production A/B page](https://small-world-production.onrender.com/a7d994a), and
-[production stats](https://small-world-production.onrender.com/a7d994a/stats).
+[staging login](https://small-world-9yx8.onrender.com/login),
+[staging A/B page](https://small-world-9yx8.onrender.com/a7d994a),
+[staging stats](https://small-world-9yx8.onrender.com/a7d994a/stats),
+[production login](https://small-world-production-tusk.onrender.com/login),
+[production A/B page](https://small-world-production-tusk.onrender.com/a7d994a), and
+[production stats](https://small-world-production-tusk.onrender.com/a7d994a/stats).
 The A/B page returned HTTP 200 and showed the expected single kudos/thanks
 action. Private-browsing checks confirmed that refreshes and repeated clicks
 did not inflate a visitor's exposure and click counts, while a new private
@@ -239,13 +260,21 @@ coordinate with the team so nobody adds new test traffic after cleanup.
 `python manage.py test` on pull requests and pushes to `main`, using Python
 3.12 and the local-development environment variables. Tests clear the
 OpenRouter API key, mock model calls, and do not need a real key. Recent runs
-are green. The GitHub repository does not currently have branch protection
-enabled on `main`, so GitHub does not yet block merging a pull request when CI
-fails or require a review. The workflow has no lint job and no separate
-deployment promotion job; linting and a deliberate staging-to-production
-promotion gate are not yet implemented. Deployments remain manually managed
-through each Render service. `start.sh` runs collection, migrations, and seed
-before Gunicorn starts.
+are green. The same workflow includes a Ruff lint job for syntax/import
+failures and undefined names. `.github/workflows/promote.yml` provides a
+manual, serialized staging-to-production promotion gate. It checks staging
+`/health/`, calls the production Render deploy hook, and waits for production
+`/health/` to return. The promotion job uses the GitHub `production`
+environment for optional required-review approval.
+
+Repository administrators must enable branch protection on `main`, require
+the `lint` and `test` status checks, and require at least one approving
+review. They must also configure the `SMALL_WORLD_STAGING_URL`,
+`SMALL_WORLD_PRODUCTION_URL`, and `RENDER_PRODUCTION_DEPLOY_HOOK` values
+described in the README. Until those external GitHub/Render settings exist,
+the repository cannot enforce or execute the promotion gate; this is not a
+claim that it has already been configured in the GitHub UI. `start.sh` runs
+collection, migrations, and seed before Gunicorn starts.
 
 **Delivery items:** `/health/` is a public, uncached database readiness check.
 It returns HTTP 200 with `{"status":"ok","database":"ok"}` when PostgreSQL or

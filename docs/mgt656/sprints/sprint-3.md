@@ -41,14 +41,14 @@ introduction.
 The team reports that both Render environments were live and their deployment
 logs showed migrations and seeding completing without errors on December 2,
 2026. These existing service URLs were checked:
-[staging app](https://small-world-staging.onrender.com/),
-[staging login](https://small-world-staging.onrender.com/login),
-[staging A/B page](https://small-world-staging.onrender.com/a7d994a),
-[staging stats](https://small-world-staging.onrender.com/a7d994a/stats),
-[production app](https://small-world-production.onrender.com/),
-[production login](https://small-world-production.onrender.com/login),
-[production A/B page](https://small-world-production.onrender.com/a7d994a), and
-[production stats](https://small-world-production.onrender.com/a7d994a/stats).
+[staging app](https://small-world-9yx8.onrender.com/),
+[staging login](https://small-world-9yx8.onrender.com/login),
+[staging A/B page](https://small-world-9yx8.onrender.com/a7d994a),
+[staging stats](https://small-world-9yx8.onrender.com/a7d994a/stats),
+[production app](https://small-world-production-tusk.onrender.com/),
+[production login](https://small-world-production-tusk.onrender.com/login),
+[production A/B page](https://small-world-production-tusk.onrender.com/a7d994a), and
+[production stats](https://small-world-production-tusk.onrender.com/a7d994a/stats).
 
 The team also reports successful smoke tests in both environments:
 

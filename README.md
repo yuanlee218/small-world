@@ -140,8 +140,9 @@ administrators should:
    rules and require at least one approving review.
 2. Create a GitHub Environment named `production` and add one or more required
    reviewers.
-3. Set repository variables `SMALL_WORLD_STAGING_URL` and
-   `SMALL_WORLD_PRODUCTION_URL` to the public base URLs.
+3. Set repository variables:
+   - `SMALL_WORLD_STAGING_URL=https://small-world-9yx8.onrender.com`
+   - `SMALL_WORLD_PRODUCTION_URL=https://small-world-production-tusk.onrender.com`
 4. Set repository secret `RENDER_PRODUCTION_DEPLOY_HOOK` to the Render
    production service deploy hook.
 

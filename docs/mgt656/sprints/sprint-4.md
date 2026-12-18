@@ -1,6 +1,6 @@
 # Sprint 4 — Delivery Report
 
-Status snapshot: December 11, 2026.
+Status snapshot: December 18, 2026.
 
 ## Sprint goal
 
@@ -25,17 +25,18 @@ preserved on `main`.
   `matching/tests.py`, and the complete Django suite passes.
 - **Course documentation:** Added `docs/mgt656/retrospective.md` and corrected
   the four member nicknames in `docs/mgt656/team.yaml`.
-- **CI/process documentation:** Updated `docs/mgt656/technical.md` with the
-  confirmed CI behavior, the absence of branch protection, and the lack of a
-  separate lint or staging-to-production promotion workflow.
+- **CI/process:** Added the Ruff CI job and a manually triggered,
+  staging-to-production promotion workflow. Branch protection and GitHub
+  deployment settings remain administrator configuration tasks.
 - **Health and local delivery tooling:** Added a public `/health/` database
   readiness endpoint and a Docker Compose PostgreSQL/Django development setup.
 
 ## Verification
 
-- Full Django suite: 127 tests passed, with one PostgreSQL-specific test skipped.
+- Full Django suite: 156 tests passed, with two PostgreSQL-specific tests
+  skipped under SQLite.
 - Migration check: no changes detected.
-- GitHub Actions CI passed.
+- Script tests: 10 passed. Ruff CI rules passed.
 
 ## Working with agents
 
@@ -48,8 +49,26 @@ and kept those values out of code and secret configuration.
 ## Backlog changes
 
 - Added no new product scope in this sprint.
-- Retained CI branch protection, linting, and a deliberate deployment promotion
-  workflow as process follow-up items.
+- Added a lint CI job and a manual staging-to-production promotion workflow.
+  Repository administrators must still configure branch protection and the
+  GitHub `production` environment/Render secret variables.
+
+## CI and promotion follow-up — December 18, 2026
+
+- **Merged to `main`:** `.github/workflows/ci.yml` now runs Ruff checks, and
+  `.github/workflows/promote.yml` is an active, manually triggered promotion
+  workflow. It checks staging health, invokes the Render production deploy
+  hook, and waits for production health to recover.
+- **Current Render URLs:** [staging](https://small-world-9yx8.onrender.com/)
+  and [production](https://small-world-production-tusk.onrender.com/).
+- **Still requires repository Admin:** protect `main` with required `lint` and
+  `test` checks and one approval; create the `production` environment with
+  required reviewers; set the staging/production URL variables and
+  `RENDER_PRODUCTION_DEPLOY_HOOK` secret. These settings have not been
+  configured by this work.
+- **Local verification:** 156 Django tests passed and 2 PostgreSQL-specific
+  tests were skipped under SQLite; migration check, 10 script tests, and Ruff
+  checks passed. GitHub Actions CI passed on `main` at `acecaeb`.
 
 ## Staging acceptance
 
@@ -134,3 +153,19 @@ and kept those values out of code and secret configuration.
   confirmation, and chat. Real AI-generated labels and chat replies worked,
   and data persisted after refresh. Desktop and mobile layouts and contrast
   were also checked. GitHub Actions CI passed.
+
+## Deadline completion check
+
+Status: **Complete** as of December 12, 2026.
+
+- **Features and technical-challenge items:** Complete and deployed to
+  production. The delivery includes weekly matching, acceptance and skip flows,
+  meeting confirmation, private-interest reveal rules, match history, AI
+  tagging and hints, demo chat, the public A/B page, health and Docker delivery
+  tooling, and all five documented technical-challenge items.
+- **Technical documentation:** `docs/mgt656/technical.md` is complete. It
+  documents the implementation, evaluation sets, deployment configuration,
+  testing strategy, delivery items, known limitations and live acceptance
+  evidence without exposing secrets.
+- **Sprint report:** `docs/mgt656/sprints/sprint-4.md` is preserved on `main`
+  with delivery, verification and deployment evidence.

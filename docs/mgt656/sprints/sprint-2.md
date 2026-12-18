@@ -14,7 +14,7 @@ opt-in stories through pull requests, and start AI interest tagging.
   Students can save and edit one interest answer; private answers are excluded
   from the querysets intended for matching and hints. The PR records passing
   tests and migration checks. Authenticated deployment acceptance is pending.
-- **Production:** [the production app](https://small-world-production.onrender.com/)
+- **Production:** [the production app](https://small-world-production-tusk.onrender.com/)
   is public. [Deployment issue #9](https://github.com/yuanlee218/small-world/issues/9)
   records a separate Neon PostgreSQL database and successful grader sign-in.
 - **Merged:** [weekly opt-in PR #10](https://github.com/yuanlee218/small-world/pull/10)
@@ -31,9 +31,9 @@ opt-in stories through pull requests, and start AI interest tagging.
 
 ## What works on staging now
 
-The [staging homepage](https://small-world-staging.onrender.com/),
-[login form](https://small-world-staging.onrender.com/login), and
-[database-backed A/B statistics](https://small-world-staging.onrender.com/a7d994a/stats)
+The [staging homepage](https://small-world-9yx8.onrender.com/),
+[login form](https://small-world-9yx8.onrender.com/login), and
+[database-backed A/B statistics](https://small-world-9yx8.onrender.com/a7d994a/stats)
 returned HTTP 200 on recheck after initial timeouts. The equivalent production
 endpoints also returned 200. These checks establish public availability;
 profile save/edit and weekly opt-in still require authenticated acceptance
