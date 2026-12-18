@@ -16,7 +16,7 @@
 
 **核心功能、技术挑战和课程交付均已完成。**
 
-- 验证结果：本地 SQLite 执行 Django 测试时 154 项通过、2 项 PostgreSQL 专用并发测试跳过；GitHub Actions 使用 PostgreSQL 16 执行完整 156 项并通过，覆盖并发注册和即时匹配。脚本测试 10 项通过，migration check 无变更，Ruff CI 规则通过。
+- 验证结果：本地 SQLite 执行 Django 测试时 155 项通过、2 项 PostgreSQL 专用并发测试跳过；PR #35 的 GitHub Actions 使用 PostgreSQL 16 执行完整 157 项并通过，覆盖并发注册、即时匹配和 health commit 检查。脚本测试 10 项通过，migration check 无变更，Ruff CI 规则通过。
 - 发布控制：PR 必需状态检查、审批规则、`production` environment 审批人，以及 promotion workflow 所需的 staging/production URL variables 和 Render deploy-hook secret，按 README 中的 GitHub 管理设置配置。
 - 当前 Render 地址：staging 为 <https://small-world-9yx8.onrender.com>；production 为 <https://small-world-production-tusk.onrender.com>。
 - 说明：评测集中的模型输出会随运行变化，因此表格和已知失败项属于当次快照，不是固定不变的准确率承诺。
