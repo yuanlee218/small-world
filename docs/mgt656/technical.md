@@ -12,12 +12,12 @@
 | 2. An evaluation set run like tests | ✅ 已完成 | 标签与提示词评测集、管理命令、阈值退出与测试夹具均已交付 |
 | 3. A role beyond signed-in or not (small) | ✅ 已完成 | Staff 权限、预览、发布、并发防护及自动化测试均已实现 |
 | 4. Static demo data with a longer tail | ✅ 已完成 | 固定种子、长尾兴趣、多样问卷措辞及演示账号均已交付 |
-| 5. Deployment configuration and PostgreSQL verification | 🟡 功能与部署验收完成，仓库治理待管理员配置 | staging/production 部署与验收已完成；CI lint 和手动 promotion workflow 已合入，`main` 分支保护及 GitHub production environment / Render deploy hook 尚未配置；SQLite 无法验证 PostgreSQL 并发行为 |
+| 5. Deployment configuration and PostgreSQL verification | 🟡 部署与 CI 验证完成，仓库治理待管理员配置 | staging/production 部署与验收已完成；PostgreSQL 16 CI 验证了并发注册和即时匹配；CI lint 和手动 promotion workflow 已合入；`main` 分支保护及 GitHub production environment / Render deploy hook 尚未配置 |
 
-**核心功能与课程交付已完成；仓库治理和 PostgreSQL 并发验证仍有明确后续项。**
+**核心功能与课程交付已完成；仓库治理配置和 organizer 发布流程的真实并发验证仍有后续项。**
 
-- 本地验证：Django 156 项通过、2 项因 SQLite 不支持而跳过；脚本测试 10 项通过；migration check 无变更；Ruff CI 规则通过。
-- 保留中的后续项：PostgreSQL 并发请求行为仍需在 PostgreSQL 环境验证。`main` 分支保护、GitHub `production` environment 审批人、staging/production URL variables 和 Render deploy hook secret 均需仓库管理员配置。
+- 验证结果：本地 SQLite 执行 Django 测试时 154 项通过、2 项 PostgreSQL 专用并发测试跳过；GitHub Actions 使用 PostgreSQL 16 执行完整 156 项并通过，覆盖并发注册和即时匹配。脚本测试 10 项通过，migration check 无变更，Ruff CI 规则通过。
+- 保留中的后续项：organizer 预览/发布的交错状态有测试，但尚未用并行 PostgreSQL 请求做压力/竞态验证。`main` 分支保护、GitHub `production` environment 审批人、staging/production URL variables 和 Render deploy hook secret 均需仓库管理员配置。
 - 当前 Render 地址：staging 为 <https://small-world-9yx8.onrender.com>；production 为 <https://small-world-production-tusk.onrender.com>。
 - 说明：评测集中的模型输出会随运行变化，因此表格和已知失败项属于当次快照，不是固定不变的准确率承诺。
 
@@ -169,8 +169,10 @@ safeguards cover that. Publish goes through only for the preview that was on
 the screen: if the drop was recomputed in the meantime, in another tab or by
 another organizer, nothing is published and the page asks them to look again.
 And a preview that is discarded while another request is still preparing it
-is prepared afresh instead of failing. Both are tested on SQLite; the row
-locks they rely on exist only on PostgreSQL, where this has not been run.
+is prepared afresh instead of failing. The deterministic stale-preview and
+discard interleavings are tested in `matching/tests.py`. Separately, the
+PostgreSQL 16 CI suite passes concurrent registration and instant-matching
+tests; it does not stress simultaneous organizer preview/publish requests.
 
 - **Implementation and PR:** `matching/views.py`,
   `accounts/management/commands/seed.py`, and `matching/tests.py`, delivered
@@ -254,7 +256,7 @@ coordinate with the team so nobody adds new test traffic after cleanup.
 | Database | Tag storage and re-tagging after edits, privacy policies, the full drop run, idempotent and interrupted runs, history exclusions | `matching/tests.py`, `accounts/test_questionnaire_backend.py` |
 | Request | Organizer permission, running a drop from the page, the dashboard card never containing the interest, the questionnaire page saving through real storage | same files |
 | Seed | Running `seed` twice creates nothing new; demo catalog has long-tail interests and varied answer wording; the named demo accounts are matched | `DemoCatalogTests`, `SeedAndExportTests` |
-| Staging smoke test | Migrations and seed, grader login, public A/B page, questionnaire persistence, real tagging and pairing | Team-reported live checks; PostgreSQL concurrent-run behavior remains unverified |
+| Staging smoke test | Migrations and seed, grader login, public A/B page, questionnaire persistence, real tagging and pairing | Team-reported live checks; GitHub CI on PostgreSQL 16 also passes concurrent registration and instant-matching tests |
 
 **CI and deployment workflow:** `.github/workflows/ci.yml` runs
 `python manage.py test` on pull requests and pushes to `main`, using Python
@@ -295,8 +297,10 @@ fake, so no test can reach OpenRouter.
 
 **Not tested automatically, and why:** the quality of real model output is
 measured by the evaluation set, not by unit tests, because it costs money and
-varies between runs. Concurrent double-clicks on "run matching" rely on a
-database row lock that SQLite does not exercise; this needs a check on
-PostgreSQL. Accept, skip and meeting confirmation belong to Part 3.
+varies between runs. SQLite skips PostgreSQL-only concurrency tests; the
+PostgreSQL 16 CI run passes the concurrent-registration and instant-matching
+tests. Simultaneous organizer preview/publish requests are not covered by a
+PostgreSQL concurrency test. Accept, skip and meeting confirmation belong to
+Part 3.
 
 Run everything with `DJANGO_DEBUG=1 python manage.py test`.

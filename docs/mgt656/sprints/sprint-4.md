@@ -33,8 +33,10 @@ preserved on `main`.
 
 ## Verification
 
-- Full Django suite: 156 tests passed, with two PostgreSQL-specific tests
-  skipped under SQLite.
+- Local SQLite suite: 154 tests passed, with two PostgreSQL-specific tests
+  skipped.
+- GitHub Actions PostgreSQL 16 suite: all 156 tests passed, including
+  concurrent-registration and instant-matching coverage.
 - Migration check: no changes detected.
 - Script tests: 10 passed. Ruff CI rules passed.
 
@@ -66,9 +68,11 @@ and kept those values out of code and secret configuration.
   required reviewers; set the staging/production URL variables and
   `RENDER_PRODUCTION_DEPLOY_HOOK` secret. These settings have not been
   configured by this work.
-- **Local verification:** 156 Django tests passed and 2 PostgreSQL-specific
-  tests were skipped under SQLite; migration check, 10 script tests, and Ruff
-  checks passed. GitHub Actions CI passed on `main` at `115dd72`.
+- **Verification:** local SQLite ran 154 Django tests successfully and skipped
+  2 PostgreSQL-specific tests. GitHub Actions on PostgreSQL 16 passed all 156
+  Django tests, including concurrent registration and instant matching.
+  Migration check, 10 script tests, and Ruff checks also passed. CI passed on
+  `main` at `115dd72`.
 
 ## Staging acceptance
 
